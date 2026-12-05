@@ -26,6 +26,18 @@ def show_menu() -> None:
     print("6 - Bank statement")
     print("7 - Exit")
 
+def select_account(accounts: list) -> dict | None:
+    """Request an account ID and return the matching account."""
+    account_id = input("Enter account ID: ")
+    account = find_account(accounts, account_id)
+
+    if account is None:
+        print("Account not found!")
+
+    return account
+        
+
+
 def main() -> None:
     """Control the execution of the banking application."""
     customers = []
@@ -61,11 +73,9 @@ def main() -> None:
         
   
         elif option == "3":
-            account_id = input("Enter account ID: ")
-            account = find_account(accounts, account_id)
+            account = select_account(accounts)
 
             if account is None:
-                print("Account not found!")
                 continue
 
             amount = read_amount("Enter the deposit amount: ")
@@ -76,12 +86,11 @@ def main() -> None:
             else:
                 print("Invalid deposit amount!")
 
+
         elif option == "4":
-            account_id = input("Enter account ID: ")
-            account = find_account(accounts, account_id)
+            account = select_account(accounts)
 
             if account is None:
-                print("Account not found!")
                 continue
 
             amount = read_amount("Enter the withdrawal amount: ")
@@ -93,23 +102,21 @@ def main() -> None:
             else:
                 print("Invalid withdrawal amount or insufficient balance!")
 
+
         elif option == "5":
-            account_id = input("Enter account ID: ")
-            account = find_account(accounts, account_id)
+            account = select_account(accounts)
 
             if account is None:
-                print("Account not found!")
                 continue
 
             available_balance = get_balance(account['balance'])
             print(f"Available balance: R$ {available_balance:.2f}")
 
+
         elif option == "6":
-            account_id = input("Enter account ID: ")
-            account = find_account(accounts, account_id)
+            account = select_account(accounts)
 
             if account is None:
-                print("Account not found!")
                 continue
 
             statement = get_statement(account["history"])
@@ -127,6 +134,7 @@ def main() -> None:
             print(f"Total deposits: R$ {total_deposits:.2f}")
             print(f"Total withdrawals: R$ {total_withdrawals:.2f}")
             print(f"Available balance : R$ {available_balance:.2f}")
+
 
         elif option == "7":
             print("Thank you for using Digital Banking Platform!")
