@@ -7,7 +7,8 @@ from app.banking import (
     calculate_total_withdrawals
 )
 
-from app.customers import (create_customer)
+from app.customers import create_customer
+from app.validators import read_amount
 from app.accounts import (create_account, 
                           find_account)
 
@@ -67,7 +68,7 @@ def main() -> None:
                 print("Account not found!")
                 continue
 
-            amount = float(input("Enter the deposit amount: "))
+            amount = read_amount("Enter the deposit amount: ")
             result = deposit_to_account(account, amount)
 
             if result:
@@ -83,7 +84,7 @@ def main() -> None:
                 print("Account not found!")
                 continue
 
-            amount = float(input("Enter the withdrawal amount: "))
+            amount = read_amount("Enter the withdrawal amount: ")
 
             result = withdraw_from_account(account, amount)
 
