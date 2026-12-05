@@ -64,4 +64,30 @@ def calculate_total_withdrawals(history: list) -> float:
     return total
 
 
-    
+def deposit_to_account(account: dict, amount: float) -> bool:
+    """Process a deposit and update the account balance and history."""
+    is_valid = validate_deposit(amount)
+
+    if not is_valid:
+        return False
+
+    account["balance"] = deposit(account["balance"], amount)
+
+    register_transaction(account["history"], "deposit", amount)
+
+    return True
+
+
+def withdraw_from_account(account: dict, amount: float) -> bool:
+    """Process a withdrawal and update the account balance and history."""
+    is_valid = validate_withdrawal(account["balance"], amount)
+
+    if not is_valid:
+        return False
+
+    account["balance"] = withdraw(account["balance"], amount) 
+    register_transaction(account["history"], "withdrawal", amount)
+
+    return True
+
+
