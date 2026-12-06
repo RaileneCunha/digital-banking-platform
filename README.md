@@ -1,5 +1,11 @@
 # Digital Banking Platform
 
+![Python](https://img.shields.io/badge/Python-3.13-blue)
+![Pytest](https://img.shields.io/badge/Tests-54%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-51%25-yellow)
+![Version](https://img.shields.io/badge/Version-0.1.0--dev-blue)
+![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+
 [English](#english) | [Português](#português)
 
 ---
@@ -10,13 +16,16 @@
 
 Digital Banking Platform is a Python-based banking application designed to simulate financial operations and demonstrate backend software engineering practices.
 
-The project is developed incrementally, focusing on business logic, modular architecture, data integrity, testing, code quality, and version control.
+The project is developed incrementally, focusing on business logic, modular architecture, data integrity, automated testing, exception handling, code quality, maintainability, and version control.
 
 ### Project Status
 
 - Version: 0.1.0-dev
 - Status: In Development
-- Current milestone: Customer and Account Management
+- Current milestone: Automated Testing and Code Quality
+- Automated tests: 54 passed
+- Overall statement coverage: 51%
+- Statement coverage of tested business and validation modules: 100%
 
 ### Features
 
@@ -35,13 +44,46 @@ The project is developed incrementally, focusing on business logic, modular arch
 - Total deposits and withdrawals calculation
 - Command-line interface (CLI)
 - Business rule validation
+- Financial input validation
+- Exception handling
+- Rejection of invalid, negative, zero and non-finite financial inputs
+- Automatic retry after invalid input
+- Reusable account selection logic
+- Automated unit testing
+- Statement coverage analysis
 
-### Technologies
+### Technologies and Tools
 
-- Python 3
-- Git
-- GitHub
-- Visual Studio Code
+| Technology | Purpose |
+|---|---|
+| Python 3.13 | Backend development |
+| Pytest 9.2.0 | Automated testing |
+| Pytest-cov 7.1.0 | Code coverage integration |
+| Coverage 7.18.0 | Statement coverage measurement |
+| Git | Version control |
+| GitHub | Repository management and collaboration |
+| Visual Studio Code | Development environment |
+| Virtualenv (venv) | Dependency isolation |
+
+### Engineering Practices
+
+- Modular architecture
+- Separation of responsibilities
+- Type hints
+- Function documentation using docstrings
+- DRY (Don't Repeat Yourself)
+- Defensive programming
+- Exception handling
+- Code refactoring
+- Unit testing
+- Test parametrization
+- Test fixtures
+- Monkeypatch
+- Code coverage analysis
+- Code review
+- Feature branches
+- Pull requests
+- Conventional Commits
 
 ### Project Structure
 
@@ -52,11 +94,20 @@ digital-banking-platform/
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
-│   └── main.py
+│   ├── main.py
+│   └── validators.py
+├── tests/
+│   ├── test_accounts.py
+│   ├── test_banking.py
+│   ├── test_customers.py
+│   └── test_validators.py
 ├── docs/
 │   ├── banking-core-tests.md
-│   └── customer-account-management-tests.md
+│   ├── customer-account-management-tests.md
+│   └── automated-testing.md
 ├── .gitignore
+├── pytest.ini
+├── requirements-dev.txt
 └── README.md
 ```
 
@@ -67,7 +118,12 @@ digital-banking-platform/
 | customers.py | Customer registration, lookup and validation |
 | accounts.py | Bank account creation, lookup and validation |
 | banking.py | Financial operations and transaction management |
+| validators.py | Financial input validation and exception handling |
 | main.py | Command-line interface and application execution |
+| tests/ | Automated test suite |
+| docs/ | Technical and testing documentation |
+| pytest.ini | Pytest configuration |
+| requirements-dev.txt | Development dependencies |
 
 ### Getting Started
 
@@ -83,10 +139,34 @@ Navigate to the project directory:
 cd digital-banking-platform
 ```
 
-Switch to the current feature branch:
+Switch to the development branch:
 
 ```bash
-git switch feature/customer-account-management
+git switch develop
+```
+
+Create a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate the virtual environment on Windows using Git Bash:
+
+```bash
+source .venv/Scripts/activate
+```
+
+On Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Install development dependencies:
+
+```bash
+python -m pip install -r requirements-dev.txt
 ```
 
 Run the application:
@@ -107,24 +187,109 @@ python -m app.main
 7 - Exit
 ```
 
-### Testing
+### Manual Integration Testing
 
-The application has undergone manual integration testing to validate financial operations, customer management, account management and business rules.
+The application has undergone manual integration and regression testing to validate financial operations, customer management, account management, exception handling and business rules.
 
 | Test suite | Scenarios | Passed |
 |---|---:|---:|
 | Banking Core | 11 | 11 |
 | Customer and Account Management | 18 | 18 |
-| Total | 29 | 29 |
+| Exception Handling | 13 | 13 |
+| Code Refactoring and Regression | 8 | 8 |
+| **Total** | **50** | **50** |
 
 Manual test pass rate: 100%.
 
-Test documentation:
+These results represent cumulative manual test scenarios executed throughout the development milestones.
+
+### Automated Testing
+
+The project includes 54 automated tests implemented using Pytest.
+
+| Module | Tests | Passed | Statement Coverage |
+|---|---:|---:|---:|
+| Banking | 33 | 33 | 100% |
+| Customers | 6 | 6 | 100% |
+| Accounts | 7 | 7 | 100% |
+| Validators | 8 | 8 | 100% |
+| Main | 0 | 0 | 0% |
+| **Total** | **54** | **54** | **51%** |
+
+Automated test pass rate: 100%.
+
+Last validation: December 5, 2026.
+
+### Testing Techniques
+
+- Unit testing
+- Assertions
+- Test parametrization
+- Fixtures
+- Monkeypatch
+- Input simulation
+- Business rule validation
+- Exception handling validation
+- Mutable data validation
+- Deep copy validation
+- Statement coverage measurement
+
+### Running Automated Tests
+
+Run the complete test suite:
+
+```bash
+python -m pytest
+```
+
+Run tests in verbose mode:
+
+```bash
+python -m pytest -v
+```
+
+Run tests for a specific module:
+
+```bash
+python -m pytest tests/test_banking.py -v
+```
+
+### Code Coverage
+
+Generate a coverage report:
+
+```bash
+python -m pytest --cov=app --cov-report=term-missing
+```
+
+Generate an HTML coverage report:
+
+```bash
+python -m pytest --cov=app --cov-report=html
+```
+
+Current coverage results:
+
+| Module | Statements | Missing | Coverage |
+|---|---:|---:|---:|
+| accounts.py | 19 | 0 | 100% |
+| banking.py | 46 | 0 | 100% |
+| customers.py | 15 | 0 | 100% |
+| validators.py | 12 | 0 | 100% |
+| main.py | 89 | 89 | 0% |
+| **Total** | **181** | **89** | **51%** |
+
+The business and validation modules achieved 100% statement coverage.
+
+The command-line interface is not yet covered by automated tests.
+
+Full statement coverage does not guarantee the absence of defects or complete coverage of all possible scenarios.
+
+### Technical Documentation
 
 - [Banking Core Tests](docs/banking-core-tests.md)
 - [Customer and Account Management Tests](docs/customer-account-management-tests.md)
-
-Automated testing and code coverage measurement will be introduced in future iterations.
+- [Automated Testing and Code Coverage](docs/automated-testing.md)
 
 ### Current Limitations
 
@@ -132,7 +297,13 @@ Automated testing and code coverage measurement will be introduced in future ite
 - No database persistence
 - No authentication or authorization
 - Floating-point representation of monetary values
-- Limited input error handling
+- Additional business-layer financial validation required
+- No automated command-line interface testing
+- No REST API
+- No automated CI/CD pipeline
+- No production deployment
+
+This project is an educational banking simulation and is not intended for production financial operations.
 
 ### Roadmap
 
@@ -145,16 +316,31 @@ Automated testing and code coverage measurement will be introduced in future ite
 - [x] Duplicate identifier prevention
 - [x] Financial operations by account
 - [x] Manual integration testing
-- [ ] Exception handling
+- [x] Financial input validation
+- [x] Exception handling
+- [x] Code refactoring
+- [x] Modularization
+- [x] Automated unit testing
+- [x] Test parametrization and fixtures
+- [x] Code coverage measurement
+- [x] Technical testing documentation
+- [ ] Automated CLI testing
+- [ ] First stable release (v0.1.0)
 - [ ] Object-oriented programming
 - [ ] Decimal-based monetary calculations
-- [ ] Automated testing
 - [ ] REST API with FastAPI
 - [ ] PostgreSQL integration
+- [ ] SQLAlchemy ORM
+- [ ] Database migrations
 - [ ] Authentication and authorization
+- [ ] Clean Architecture
+- [ ] Domain-Driven Design (DDD)
+- [ ] CQRS
+- [ ] Redis integration
 - [ ] Docker containerization
 - [ ] CI/CD pipeline
 - [ ] Cloud deployment
+- [ ] Monitoring and observability
 
 ### Development Workflow
 
@@ -164,11 +350,47 @@ The project follows a branch-based development workflow:
 - `develop`: Development integration
 - `feature/*`: Feature implementation
 
+Development activities follow the workflow:
+
+```text
+Feature Implementation
+        |
+        v
+Automated Testing
+        |
+        v
+Code Review
+        |
+        v
+Pull Request
+        |
+        v
+Develop Integration
+        |
+        v
+Stable Release
+```
+
+### Commit Standards
+
+The project follows Conventional Commits:
+
+| Prefix | Purpose |
+|---|---|
+| feat | New functionality |
+| fix | Bug fixes |
+| refactor | Code restructuring |
+| test | Automated testing |
+| docs | Documentation |
+| chore | Configuration and maintenance |
+
 ### Author
 
 **Railene Cunha**
 
 Software Developer | Python Backend Development
+
+[GitHub Profile](https://github.com/RaileneCunha)
 
 ---
 
@@ -178,13 +400,16 @@ Software Developer | Python Backend Development
 
 Digital Banking Platform é uma aplicação bancária desenvolvida em Python, com o objetivo de simular operações financeiras e demonstrar práticas de engenharia de software backend.
 
-O projeto é desenvolvido de forma incremental, com foco em regras de negócio, arquitetura modular, integridade dos dados, testes, qualidade de código e controle de versão.
+O projeto é desenvolvido de forma incremental, com foco em regras de negócio, arquitetura modular, integridade dos dados, testes automatizados, tratamento de exceções, qualidade de código, manutenibilidade e controle de versão.
 
 ### Status do Projeto
 
 - Versão: 0.1.0-dev
 - Status: Em desenvolvimento
-- Etapa atual: Gerenciamento de clientes e contas bancárias
+- Etapa atual: Testes automatizados e qualidade de código
+- Testes automatizados: 54 aprovados
+- Cobertura geral de instruções: 51%
+- Cobertura de instruções dos módulos de negócio e validação testados: 100%
 
 ### Funcionalidades
 
@@ -203,13 +428,46 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 - Totalização de depósitos e saques
 - Interface de linha de comando (CLI)
 - Validação das regras de negócio
+- Validação de entradas financeiras
+- Tratamento de exceções
+- Rejeição de entradas financeiras inválidas, negativas, iguais a zero e não finitas
+- Nova solicitação automática após entradas inválidas
+- Reutilização da lógica de seleção de contas
+- Testes unitários automatizados
+- Análise de cobertura de instruções
 
-### Tecnologias
+### Tecnologias e Ferramentas
 
-- Python 3
-- Git
-- GitHub
-- Visual Studio Code
+| Tecnologia | Finalidade |
+|---|---|
+| Python 3.13 | Desenvolvimento backend |
+| Pytest 9.2.0 | Testes automatizados |
+| Pytest-cov 7.1.0 | Integração da cobertura de código |
+| Coverage 7.18.0 | Medição da cobertura de instruções |
+| Git | Controle de versão |
+| GitHub | Gerenciamento de repositório e colaboração |
+| Visual Studio Code | Ambiente de desenvolvimento |
+| Virtualenv (venv) | Isolamento de dependências |
+
+### Práticas de Engenharia de Software
+
+- Arquitetura modular
+- Separação de responsabilidades
+- Anotações de tipos (Type Hints)
+- Documentação de funções com docstrings
+- DRY (Don't Repeat Yourself)
+- Programação defensiva
+- Tratamento de exceções
+- Refatoração de código
+- Testes unitários
+- Parametrização de testes
+- Fixtures
+- Monkeypatch
+- Análise de cobertura de código
+- Revisão de código
+- Branches de funcionalidades
+- Pull Requests
+- Conventional Commits
 
 ### Estrutura do Projeto
 
@@ -220,11 +478,20 @@ digital-banking-platform/
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
-│   └── main.py
+│   ├── main.py
+│   └── validators.py
+├── tests/
+│   ├── test_accounts.py
+│   ├── test_banking.py
+│   ├── test_customers.py
+│   └── test_validators.py
 ├── docs/
 │   ├── banking-core-tests.md
-│   └── customer-account-management-tests.md
+│   ├── customer-account-management-tests.md
+│   └── automated-testing.md
 ├── .gitignore
+├── pytest.ini
+├── requirements-dev.txt
 └── README.md
 ```
 
@@ -235,7 +502,12 @@ digital-banking-platform/
 | customers.py | Cadastro, busca e validação de clientes |
 | accounts.py | Criação, busca e validação de contas bancárias |
 | banking.py | Operações financeiras e gerenciamento de transações |
+| validators.py | Validação de entradas financeiras e tratamento de exceções |
 | main.py | Interface de linha de comando e execução da aplicação |
+| tests/ | Suíte de testes automatizados |
+| docs/ | Documentação técnica e de testes |
+| pytest.ini | Configuração do Pytest |
+| requirements-dev.txt | Dependências de desenvolvimento |
 
 ### Como Executar
 
@@ -251,10 +523,34 @@ Acesse o diretório do projeto:
 cd digital-banking-platform
 ```
 
-Acesse a branch atual da funcionalidade:
+Acesse a branch de desenvolvimento:
 
 ```bash
-git switch feature/customer-account-management
+git switch develop
+```
+
+Crie um ambiente virtual:
+
+```bash
+python -m venv .venv
+```
+
+Ative o ambiente virtual no Windows utilizando Git Bash:
+
+```bash
+source .venv/Scripts/activate
+```
+
+No Linux ou macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Instale as dependências de desenvolvimento:
+
+```bash
+python -m pip install -r requirements-dev.txt
 ```
 
 Execute a aplicação:
@@ -275,24 +571,109 @@ python -m app.main
 7 - Exit
 ```
 
-### Testes
+### Testes Manuais de Integração
 
-A aplicação passou por testes manuais de integração para validar operações financeiras, gerenciamento de clientes, gerenciamento de contas e regras de negócio.
+A aplicação passou por testes manuais de integração e regressão para validar operações financeiras, gerenciamento de clientes, gerenciamento de contas, tratamento de exceções e regras de negócio.
 
 | Conjunto de testes | Cenários | Aprovados |
 |---|---:|---:|
 | Operações bancárias fundamentais | 11 | 11 |
 | Gerenciamento de clientes e contas | 18 | 18 |
-| Total | 29 | 29 |
+| Tratamento de exceções | 13 | 13 |
+| Refatoração e regressão | 8 | 8 |
+| **Total** | **50** | **50** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
-Documentação dos testes:
+Os resultados representam o total acumulado de cenários manuais executados durante as etapas de desenvolvimento.
+
+### Testes Automatizados
+
+O projeto possui 54 testes automatizados implementados utilizando Pytest.
+
+| Módulo | Testes | Aprovados | Cobertura de instruções |
+|---|---:|---:|---:|
+| Banking | 33 | 33 | 100% |
+| Customers | 6 | 6 | 100% |
+| Accounts | 7 | 7 | 100% |
+| Validators | 8 | 8 | 100% |
+| Main | 0 | 0 | 0% |
+| **Total** | **54** | **54** | **51%** |
+
+Taxa de aprovação dos testes automatizados: 100%.
+
+Última validação: 05/12/2026.
+
+### Técnicas de Teste
+
+- Testes unitários
+- Asserções
+- Parametrização de testes
+- Fixtures
+- Monkeypatch
+- Simulação de entradas de dados
+- Validação de regras de negócio
+- Validação do tratamento de exceções
+- Validação de dados mutáveis
+- Validação de cópias profundas (Deep Copy)
+- Medição da cobertura de instruções
+
+### Executando os Testes Automatizados
+
+Execute toda a suíte de testes:
+
+```bash
+python -m pytest
+```
+
+Execute os testes em modo detalhado:
+
+```bash
+python -m pytest -v
+```
+
+Execute os testes de um módulo específico:
+
+```bash
+python -m pytest tests/test_banking.py -v
+```
+
+### Cobertura de Código
+
+Gere o relatório de cobertura:
+
+```bash
+python -m pytest --cov=app --cov-report=term-missing
+```
+
+Gere o relatório de cobertura em HTML:
+
+```bash
+python -m pytest --cov=app --cov-report=html
+```
+
+Resultados atuais de cobertura:
+
+| Módulo | Instruções | Não cobertas | Cobertura |
+|---|---:|---:|---:|
+| accounts.py | 19 | 0 | 100% |
+| banking.py | 46 | 0 | 100% |
+| customers.py | 15 | 0 | 100% |
+| validators.py | 12 | 0 | 100% |
+| main.py | 89 | 89 | 0% |
+| **Total** | **181** | **89** | **51%** |
+
+Os módulos de negócio e validação atingiram 100% de cobertura de instruções.
+
+A interface de linha de comando ainda não possui cobertura de testes automatizados.
+
+A cobertura integral das instruções não garante a ausência de defeitos nem a validação de todos os cenários possíveis.
+
+### Documentação Técnica
 
 - [Testes das operações bancárias](docs/banking-core-tests.md)
 - [Testes de gerenciamento de clientes e contas](docs/customer-account-management-tests.md)
-
-Os testes automatizados e a medição da cobertura de código serão implementados nas próximas etapas.
+- [Testes automatizados e cobertura de código](docs/automated-testing.md)
 
 ### Limitações Atuais
 
@@ -300,7 +681,13 @@ Os testes automatizados e a medição da cobertura de código serão implementad
 - Ausência de persistência em banco de dados
 - Ausência de autenticação e autorização
 - Representação de valores monetários utilizando ponto flutuante
-- Tratamento limitado de erros de entrada de dados
+- Necessidade de validações financeiras adicionais na camada de negócio
+- Ausência de testes automatizados da interface CLI
+- Ausência de API REST
+- Ausência de pipeline automatizado de CI/CD
+- Ausência de deploy em produção
+
+Este projeto é uma simulação bancária educacional e não se destina à realização de operações financeiras em produção.
 
 ### Roadmap
 
@@ -313,16 +700,31 @@ Os testes automatizados e a medição da cobertura de código serão implementad
 - [x] Prevenção de identificadores duplicados
 - [x] Operações financeiras por conta
 - [x] Testes manuais de integração
-- [ ] Tratamento de exceções
+- [x] Validação de entradas financeiras
+- [x] Tratamento de exceções
+- [x] Refatoração de código
+- [x] Modularização
+- [x] Testes unitários automatizados
+- [x] Parametrização de testes e fixtures
+- [x] Medição de cobertura de código
+- [x] Documentação técnica de testes
+- [ ] Testes automatizados da interface CLI
+- [ ] Primeira versão estável (v0.1.0)
 - [ ] Programação orientada a objetos
 - [ ] Cálculos monetários utilizando Decimal
-- [ ] Testes automatizados
 - [ ] API REST com FastAPI
 - [ ] Integração com PostgreSQL
+- [ ] ORM com SQLAlchemy
+- [ ] Migrações de banco de dados
 - [ ] Autenticação e autorização
+- [ ] Clean Architecture
+- [ ] Domain-Driven Design (DDD)
+- [ ] CQRS
+- [ ] Integração com Redis
 - [ ] Conteinerização com Docker
 - [ ] Pipeline de CI/CD
 - [ ] Deploy em nuvem
+- [ ] Monitoramento e observabilidade
 
 ### Fluxo de Desenvolvimento
 
@@ -332,8 +734,44 @@ O projeto utiliza um fluxo de desenvolvimento baseado em branches:
 - `develop`: Integração de desenvolvimento
 - `feature/*`: Implementação de funcionalidades
 
+As atividades de desenvolvimento seguem o fluxo:
+
+```text
+Implementação da Funcionalidade
+        |
+        v
+Testes Automatizados
+        |
+        v
+Revisão de Código
+        |
+        v
+Pull Request
+        |
+        v
+Integração na Develop
+        |
+        v
+Publicação da Versão Estável
+```
+
+### Padrão de Commits
+
+O projeto utiliza o padrão Conventional Commits:
+
+| Prefixo | Finalidade |
+|---|---|
+| feat | Novas funcionalidades |
+| fix | Correção de erros |
+| refactor | Refatoração de código |
+| test | Testes automatizados |
+| docs | Documentação |
+| chore | Configurações e manutenção |
+
 ### Autora
 
 **Railene Cunha**
 
 Desenvolvedora de Software | Desenvolvimento Backend Python
+
+[Perfil no GitHub](https://github.com/RaileneCunha)
