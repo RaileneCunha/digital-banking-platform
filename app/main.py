@@ -16,7 +16,7 @@ from app.accounts import (create_account,
 def show_menu() -> None:
     """Display the banking application menu."""
     print("================================")
-    print("DIGITAL BANKING PLATFORM \n v0.1.0-dev")
+    print("DIGITAL BANKING PLATFORM \n v0.1.0")
     print("================================")
     print("1 - Register customer")
     print("2 - Create account")
