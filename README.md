@@ -3,7 +3,7 @@
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Pytest](https://img.shields.io/badge/Tests-54%20Passed-brightgreen)
 ![Coverage](https://img.shields.io/badge/Coverage-51%25-yellow)
-![Version](https://img.shields.io/badge/Version-0.1.0--dev-blue)
+![Version](https://img.shields.io/badge/Version-0.1.0-blue)
 ![Status](https://img.shields.io/badge/Status-Initial%20Release-orange)
 
 [English](#english) | [Português](#português)
@@ -21,7 +21,7 @@ The project is developed incrementally, focusing on business logic, modular arch
 ### Project Status
 
 - Version: 0.1.0
-- Status: In Development
+- Status: Initial Release
 - Current milestone: Automated Testing and Code Quality
 - Automated tests: 54 passed
 - Overall statement coverage: 51%
@@ -405,7 +405,7 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 ### Status do Projeto
 
 - Versão: 0.1.0
-- Status: Em desenvolvimento
+- Status: Versão inicial publicada
 - Etapa atual: Testes automatizados e qualidade de código
 - Testes automatizados: 54 aprovados
 - Cobertura geral de instruções: 51%
