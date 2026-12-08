@@ -10,44 +10,89 @@ def test_bank_account_initialization():
     assert account.balance == 0.0
     assert account.history == []
 
+@pytest.mark.parametrize(
+    "amount, expected",
+    [
+        (500.00,  500.00),
+        (1500.00, 1500.00),
+        (0.01,    0.01)
+    ]
+)
 
-def test_deposit():
+
+def test_deposit(amount: float, expected: float):
     """Verify that a deposit updates the balance and transaction history."""
     account = BankAccount("A001", "C001")
-    result = account.deposit(500.00)
+    result = account.deposit(amount)
     assert result == True
-    assert account.balance == 500.00
+    assert account.balance == expected
     assert account.history == [{"type": "deposit",
-                                "amount": 500.00}]
+                                "amount": amount}]
 
 
-def test_withdraw():
+@pytest.mark.parametrize(
+    "amount, expected",
+    [
+        (200.00,  300.00),
+        (500.00,    0.00),
+        (100.00,  400.00)
+    ]
+)
+
+
+def test_withdraw(amount: float, expected: float):
     """Verify that a withdrawal updates the balance and transaction history."""
     account = BankAccount("A001", "C001")
     result = account.deposit(500.00)
-    result = account.withdraw(200.00)
+    result = account.withdraw(amount)
     assert result == True
-    assert account.balance == 300.00
+    assert account.balance == expected
     assert len(account.history) == 2
     assert account.history[-1] == {"type": "withdrawal",
-                                "amount": 200.00}
+                                "amount": amount}
 
 
-def test_withdraw_insufficient_balance():
-    """Verify that withdrawals exceeding the available balance are rejected."""
+@pytest.mark.parametrize(
+    "amount, expected",
+    [
+        (800.00,        False),
+        (0.00,          False),
+        (-100.00,       False),
+        (float("inf"),  False),
+        (float("-inf"), False),
+        (float("nan"),  False)
+    ]
+)
+
+
+def test_invalid_withdrawal(amount: float, expected: bool):
+    """Verify that invalid withdrawals do not modify the account."""
     account = BankAccount("A001", "C001")
     result = account.deposit(500.00)
-    result = account.withdraw(800.00)
-    assert result == False
+    result = account.withdraw(amount)
+    assert result == expected
     assert account.balance == 500.00
     assert len(account.history) == 1
 
 
-def test_invalid_deposit():
+@pytest.mark.parametrize(
+    "amount, expected",
+    [
+        (-100.00,       False),
+        (-0.01,         False),
+        (0.00,          False),
+        (float("inf"),  False),
+        (float("-inf"), False),
+        (float("nan"),  False)
+    ]
+)
+
+
+def test_invalid_deposit(amount: float, expected: bool):
     """Verify that invalid deposits are rejected without modifying the account."""
     account = BankAccount("A001", "C001")
-    result = account.deposit(-100.00)
-    assert result == False
+    result = account.deposit(amount)
+    assert result == expected
     assert account.balance == 0.0
     assert account.history == []
 
@@ -77,3 +122,23 @@ def test_balance_is_read_only():
     with pytest.raises(AttributeError):
         account.balance = 5000.00
     assert account.balance == 0.0
+
+
+def test_consecutive_deposits():
+    """Verify that consecutive deposits accumulate the account balance."""
+    account = BankAccount("A001", "C001")
+    account.deposit(500.00)
+    account.deposit(300.00)
+    assert account.balance == 800.00
+    assert len(account.history) == 2
+
+
+def test_withdraw_from_empty_account():
+    """Verify that withdrawals from an empty account are rejected."""
+    account = BankAccount("A001", "C001")
+    result = account.withdraw(100.00)
+    assert result == False
+    assert account.balance == 0.00
+    assert len(account.history) == 0
+
+
