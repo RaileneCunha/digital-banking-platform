@@ -1,10 +1,10 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-54%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-51%25-yellow)
+![Pytest](https://img.shields.io/badge/Tests-50%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-52%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.1.0-blue)
-![Status](https://img.shields.io/badge/Status-Initial%20Release-orange)
+![Status](https://img.shields.io/badge/Status-In%20Development-orange)
 
 [English](#english) | [Português](#português)
 
@@ -21,14 +21,18 @@ The project is developed incrementally, focusing on business logic, modular arch
 ### Project Status
 
 - Version: 0.1.0
-- Status: Initial Release
-- Current milestone: Automated Testing and Code Quality
-- Automated tests: 54 passed
-- Overall statement coverage: 51%
+- Status: In development (initial pre-release v0.1.0 published)
+- Current milestone: Object-Oriented Banking Integration
+- Automated tests: 50 passed
+- Overall statement coverage: 52%
 - Statement coverage of tested business and validation modules: 100%
+
+The metrics below describe the current development revision, not the published v0.1.0 tag (54 tests, 51% statement coverage).
 
 ### Features
 
+- Object-oriented customer and bank account models
+- Read-only account balance through a property
 - Customer registration and management
 - Multiple bank accounts per customer
 - Customer and account lookup
@@ -67,6 +71,8 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 ### Engineering Practices
 
+- Object-oriented programming (OOP)
+- Balance encapsulation
 - Modular architecture
 - Separation of responsibilities
 - Type hints
@@ -95,10 +101,16 @@ digital-banking-platform/
 │   ├── banking.py
 │   ├── customers.py
 │   ├── main.py
-│   └── validators.py
+│   ├── validators.py
+│   └── models/
+│       ├── __init__.py
+│       ├── bank_account.py
+│       └── customer.py
 ├── tests/
 │   ├── test_accounts.py
+│   ├── test_bank_account_model.py
 │   ├── test_banking.py
+│   ├── test_customer_model.py
 │   ├── test_customers.py
 │   └── test_validators.py
 ├── docs/
@@ -117,7 +129,9 @@ digital-banking-platform/
 |---|---|
 | customers.py | Customer registration, lookup and validation |
 | accounts.py | Bank account creation, lookup and validation |
-| banking.py | Financial operations and transaction management |
+| banking.py | Statement generation and transaction totals |
+| models/bank_account.py | Bank account model, encapsulated balance, deposits and withdrawals |
+| models/customer.py | Customer model and email updates |
 | validators.py | Financial input validation and exception handling |
 | main.py | Command-line interface and application execution |
 | tests/ | Automated test suite |
@@ -197,7 +211,8 @@ The application has undergone manual integration and regression testing to valid
 | Customer and Account Management | 18 | 18 |
 | Exception Handling | 13 | 13 |
 | Code Refactoring and Regression | 8 | 8 |
-| **Total** | **50** | **50** |
+| Object-Oriented Banking Integration | 7 | 7 |
+| **Total** | **57** | **57** |
 
 Manual test pass rate: 100%.
 
@@ -205,20 +220,22 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 54 automated tests implemented using Pytest.
+The project includes 50 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
-| Banking | 33 | 33 | 100% |
+| Banking | 3 | 3 | 100% |
+| BankAccount model | 24 | 24 | 100% |
+| Customer model | 2 | 2 | 100% |
 | Customers | 6 | 6 | 100% |
 | Accounts | 7 | 7 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| **Total** | **54** | **54** | **51%** |
+| **Total** | **50** | **50** | **52%** |
 
 Automated test pass rate: 100%.
 
-Last validation: December 5, 2026.
+Last validation: December 8, 2026.
 
 ### Testing Techniques
 
@@ -232,6 +249,8 @@ Last validation: December 5, 2026.
 - Exception handling validation
 - Mutable data validation
 - Deep copy validation
+- Read-only property validation
+- Object independence validation
 - Statement coverage measurement
 
 ### Running Automated Tests
@@ -272,12 +291,14 @@ Current coverage results:
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
-| accounts.py | 19 | 0 | 100% |
-| banking.py | 46 | 0 | 100% |
-| customers.py | 15 | 0 | 100% |
+| accounts.py | 21 | 0 | 100% |
+| banking.py | 15 | 0 | 100% |
+| customers.py | 16 |
+| models/bank_account.py | 26 | 0 | 100% |
+| models/customer.py | 7 | 0 | 100% | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| main.py | 89 | 89 | 0% |
-| **Total** | **181** | **89** | **51%** |
+| main.py | 91 | 91 | 0% |
+| **Total** | **188** | **91** | **52%** |
 
 The business and validation modules achieved 100% statement coverage.
 
@@ -298,6 +319,7 @@ Full statement coverage does not guarantee the absence of defects or complete co
 - No authentication or authorization
 - Floating-point representation of monetary values
 - Additional business-layer financial validation required
+- Transaction history remains mutable and publicly accessible
 - No automated command-line interface testing
 - No REST API
 - No automated CI/CD pipeline
@@ -325,8 +347,11 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Code coverage measurement
 - [x] Technical testing documentation
 - [ ] Automated CLI testing
-- [ ] First stable release (v0.1.0)
-- [ ] Object-oriented programming
+- [x] Initial pre-release (v0.1.0)
+- [ ] First stable release
+- [x] Object-oriented programming
+- [x] Bank account balance encapsulation
+- [x] Object-oriented banking integration
 - [ ] Decimal-based monetary calculations
 - [ ] REST API with FastAPI
 - [ ] PostgreSQL integration
@@ -405,14 +430,18 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 ### Status do Projeto
 
 - Versão: 0.1.0
-- Status: Versão inicial publicada
-- Etapa atual: Testes automatizados e qualidade de código
-- Testes automatizados: 54 aprovados
-- Cobertura geral de instruções: 51%
+- Status: Em desenvolvimento (pré-release inicial v0.1.0 publicada)
+- Etapa atual: Integração bancária orientada a objetos
+- Testes automatizados: 50 aprovados
+- Cobertura geral de instruções: 52%
 - Cobertura de instruções dos módulos de negócio e validação testados: 100%
+
+As métricas abaixo descrevem a revisão atual de desenvolvimento, não a tag publicada v0.1.0 (54 testes, 51% de cobertura de instruções).
 
 ### Funcionalidades
 
+- Modelos de clientes e contas bancárias orientados a objetos
+- Saldo bancário somente para leitura por meio de uma propriedade
 - Cadastro e gerenciamento de clientes
 - Múltiplas contas bancárias por cliente
 - Busca de clientes e contas
@@ -451,6 +480,8 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 ### Práticas de Engenharia de Software
 
+- Programação orientada a objetos (POO)
+- Encapsulamento do saldo
 - Arquitetura modular
 - Separação de responsabilidades
 - Anotações de tipos (Type Hints)
@@ -479,10 +510,16 @@ digital-banking-platform/
 │   ├── banking.py
 │   ├── customers.py
 │   ├── main.py
-│   └── validators.py
+│   ├── validators.py
+│   └── models/
+│       ├── __init__.py
+│       ├── bank_account.py
+│       └── customer.py
 ├── tests/
 │   ├── test_accounts.py
+│   ├── test_bank_account_model.py
 │   ├── test_banking.py
+│   ├── test_customer_model.py
 │   ├── test_customers.py
 │   └── test_validators.py
 ├── docs/
@@ -501,7 +538,9 @@ digital-banking-platform/
 |---|---|
 | customers.py | Cadastro, busca e validação de clientes |
 | accounts.py | Criação, busca e validação de contas bancárias |
-| banking.py | Operações financeiras e gerenciamento de transações |
+| banking.py | Geração de extratos e totalização de transações |
+| models/bank_account.py | Modelo de conta, saldo encapsulado, depósitos e saques |
+| models/customer.py | Modelo de cliente e atualização de e-mail |
 | validators.py | Validação de entradas financeiras e tratamento de exceções |
 | main.py | Interface de linha de comando e execução da aplicação |
 | tests/ | Suíte de testes automatizados |
@@ -581,7 +620,8 @@ A aplicação passou por testes manuais de integração e regressão para valida
 | Gerenciamento de clientes e contas | 18 | 18 |
 | Tratamento de exceções | 13 | 13 |
 | Refatoração e regressão | 8 | 8 |
-| **Total** | **50** | **50** |
+| Integração bancária orientada a objetos | 7 | 7 |
+| **Total** | **57** | **57** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
@@ -589,20 +629,22 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 54 testes automatizados implementados utilizando Pytest.
+O projeto possui 50 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
-| Banking | 33 | 33 | 100% |
+| Banking | 3 | 3 | 100% |
+| Modelo BankAccount | 24 | 24 | 100% |
+| Modelo Customer | 2 | 2 | 100% |
 | Customers | 6 | 6 | 100% |
 | Accounts | 7 | 7 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| **Total** | **54** | **54** | **51%** |
+| **Total** | **50** | **50** | **52%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação: 05/12/2026.
+Última validação: 08/12/2026.
 
 ### Técnicas de Teste
 
@@ -616,6 +658,8 @@ Taxa de aprovação dos testes automatizados: 100%.
 - Validação do tratamento de exceções
 - Validação de dados mutáveis
 - Validação de cópias profundas (Deep Copy)
+- Validação de propriedade somente para leitura
+- Validação da independência entre objetos
 - Medição da cobertura de instruções
 
 ### Executando os Testes Automatizados
@@ -656,12 +700,14 @@ Resultados atuais de cobertura:
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
-| accounts.py | 19 | 0 | 100% |
-| banking.py | 46 | 0 | 100% |
-| customers.py | 15 | 0 | 100% |
+| accounts.py | 21 | 0 | 100% |
+| banking.py | 15 | 0 | 100% |
+| customers.py | 16 |
+| models/bank_account.py | 26 | 0 | 100% |
+| models/customer.py | 7 | 0 | 100% | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| main.py | 89 | 89 | 0% |
-| **Total** | **181** | **89** | **51%** |
+| main.py | 91 | 91 | 0% |
+| **Total** | **188** | **91** | **52%** |
 
 Os módulos de negócio e validação atingiram 100% de cobertura de instruções.
 
@@ -682,6 +728,7 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 - Ausência de autenticação e autorização
 - Representação de valores monetários utilizando ponto flutuante
 - Necessidade de validações financeiras adicionais na camada de negócio
+- Histórico de transações ainda mutável e acessível publicamente
 - Ausência de testes automatizados da interface CLI
 - Ausência de API REST
 - Ausência de pipeline automatizado de CI/CD
@@ -709,8 +756,11 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Medição de cobertura de código
 - [x] Documentação técnica de testes
 - [ ] Testes automatizados da interface CLI
-- [ ] Primeira versão estável (v0.1.0)
-- [ ] Programação orientada a objetos
+- [x] Pré-release inicial (v0.1.0)
+- [ ] Primeira versão estável
+- [x] Programação orientada a objetos
+- [x] Encapsulamento do saldo bancário
+- [x] Integração bancária orientada a objetos
 - [ ] Cálculos monetários utilizando Decimal
 - [ ] API REST com FastAPI
 - [ ] Integração com PostgreSQL
