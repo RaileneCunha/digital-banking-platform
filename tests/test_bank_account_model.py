@@ -1,3 +1,5 @@
+import pytest
+
 from app.models.bank_account import BankAccount
 
 def test_bank_account_initialization():
@@ -68,3 +70,10 @@ def test_account_independence():
     assert len(account1.history) == 1
     assert account2.history == []
 
+
+def test_balance_is_read_only():
+    """Verify that the account balance cannot be modified directly."""
+    account = BankAccount("A001", "C001")
+    with pytest.raises(AttributeError):
+        account.balance = 5000.00
+    assert account.balance == 0.0

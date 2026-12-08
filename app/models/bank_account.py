@@ -6,14 +6,19 @@ class BankAccount:
         """Initialize a bank account with an empty transaction history."""
         self.account_id = account_id
         self.customer_id = customer_id
-        self.balance = 0.0
+        self.__balance = 0.0
         self.history = []
+
+    @property
+    def balance(self) -> float:
+        """Return the current account balance."""
+        return self.__balance
 
     def deposit(self, amount: float) -> bool:
         """Process a deposit and register the transaction."""
         if not math.isfinite(amount) or amount <= 0:
             return False
-        self.balance += amount
+        self.__balance += amount
         self.history.append({"type": "deposit",  
                         "amount": amount})
         return True
@@ -22,16 +27,16 @@ class BankAccount:
         """Process a withdrawal and register the transaction."""
         if not math.isfinite(amount) or amount <= 0:
             return False
-        if amount > self.balance:
+        if amount > self.__balance:
             return False
-        self.balance -= amount
+        self.__balance -= amount
         self.history.append({"type": "withdrawal",  
             "amount": amount})
         return True
 
     def get_balance(self) -> float:
         """Return the available account balance."""
-        return self.balance
+        return self.__balance
         
 
 
