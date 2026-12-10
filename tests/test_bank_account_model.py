@@ -142,3 +142,20 @@ def test_withdraw_from_empty_account():
     assert len(account.history) == 0
 
 
+
+def test_history_returns_independent_list() -> None:
+    """Verify that external changes do not modify the original transaction history."""
+    account = BankAccount("A001","C001")
+    account.deposit(500.00)
+    statement = account.history
+    statement.clear()
+    assert len(account.history) == 1
+
+
+def test_history_returns_independent_transactions() -> None:
+    """Verify that external changes do not modify the original transaction data."""
+    account = BankAccount("A001","C001")
+    account.deposit(500.00)
+    statement = account.history
+    statement[0]["amount"] = 900.00
+    assert account.history[0]["amount"] == 500.00
