@@ -1,10 +1,3 @@
-import copy
-    
-def get_statement(history: list) -> list:
-    """Return a copy of the transaction history."""
-    return copy.deepcopy(history)
-
-
 def calculate_total_deposits(history: list) -> float:
     """Calculate the total amount of deposits."""
     total = 0.0
