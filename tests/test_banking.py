@@ -1,4 +1,5 @@
 import pytest
+from decimal import Decimal
 from app.banking import (
     calculate_total_deposits,
     calculate_total_withdrawals
@@ -14,19 +15,19 @@ def account() -> BankAccount:
 
 def test_calculate_total_deposits(account: BankAccount) -> None:
     """Verify that only deposit transactions are included in the total."""
-    account.deposit(500.00)
-    account.withdraw(200.00)
-    account.deposit(350.00)
+    account.deposit(Decimal("500.00"))
+    account.withdraw(Decimal("200.00"))
+    account.deposit(Decimal("350.00"))
     total = calculate_total_deposits(account.history)
-    assert total == 850.00
+    assert total == Decimal("850.00")
 
 
 def test_calculate_total_withdrawals(account: BankAccount) -> None:
     """Verify that only withdrawal transactions are included in the total."""
-    account.deposit(1000.00)
-    account.withdraw(200.00)
-    account.withdraw(350.00)
+    account.deposit(Decimal("1000.00"))
+    account.withdraw(Decimal("200.00"))
+    account.withdraw(Decimal("350.00"))
     total = calculate_total_withdrawals(account.history)
-    assert total == 550.00
+    assert total == Decimal("550.00")
 
 

@@ -1,13 +1,12 @@
-import math
+from decimal import Decimal, InvalidOperation
 
-
-def read_amount(prompt: str) -> float:
+def read_amount(prompt: str) -> Decimal:
     """Read and validate a positive, finite amount from user input."""
     while True:
         try:
-            amount = float(input(prompt))
+            amount = Decimal(input(prompt))
 
-            if not math.isfinite(amount):
+            if not amount.is_finite():
                 raise ValueError("Amount must be finite!")
 
             if amount <= 0:
@@ -15,5 +14,5 @@ def read_amount(prompt: str) -> float:
             
             return amount
         
-        except ValueError as error:
+        except (ValueError, InvalidOperation) as error:
             print(error)

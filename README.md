@@ -1,8 +1,8 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-51%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-52%25-yellow)
+![Pytest](https://img.shields.io/badge/Tests-56%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-55%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.1.0-blue)
 ![Status](https://img.shields.io/badge/Status-In%20Development-orange)
 
@@ -22,10 +22,10 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 - Version: 0.1.0
 - Status: In development (initial pre-release v0.1.0 published)
-- Current milestone: Transaction History Encapsulation (DBP-016)
-- Automated tests: 51 passed
-- Overall statement coverage: 52%
-- Statement coverage of tested business and validation modules: 100%
+- Current milestone: Decimal Monetary Calculations (DBP-017)
+- Automated tests: 56 passed
+- Overall statement coverage: 55%
+- BankAccount model statement coverage: 100%
 
 The metrics below describe the current development revision, not the published v0.1.0 tag (54 tests, 51% statement coverage).
 
@@ -40,6 +40,8 @@ The metrics below describe the current development revision, not the published v
 - Customer existence validation
 - Deposit validation and processing
 - Withdrawal validation and processing
+- Decimal-based monetary calculations with two decimal places and ROUND_HALF_UP rounding
+- Rejection of amounts rounded to zero or amounts that cannot be normalized
 - Independent account balances
 - Independent transaction histories
 - Encapsulated transaction history with defensive deep copies
@@ -57,6 +59,8 @@ The metrics below describe the current development revision, not the published v
 - Automated unit testing
 - Statement coverage analysis
 
+Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
+
 The `BankAccount.history` property returns an independent deep copy. The redundant `get_statement()` helper was removed; the CLI now reads the property directly.
 
 ### Technologies and Tools
@@ -64,6 +68,7 @@ The `BankAccount.history` property returns an independent deep copy. The redunda
 | Technology | Purpose |
 |---|---|
 | Python 3.13 | Backend development |
+| Decimal (standard library) | Decimal monetary arithmetic |
 | Pytest 9.2.0 | Automated testing |
 | Pytest-cov 7.1.0 | Code coverage integration |
 | Coverage 7.18.0 | Statement coverage measurement |
@@ -77,6 +82,7 @@ The `BankAccount.history` property returns an independent deep copy. The redunda
 - Object-oriented programming (OOP)
 - Balance and transaction history encapsulation
 - Defensive copying of mutable transaction data
+- Centralized monetary normalization in the bank account model
 - Modular architecture
 - Separation of responsibilities
 - Type hints
@@ -133,10 +139,10 @@ digital-banking-platform/
 |---|---|
 | customers.py | Customer registration, lookup and validation |
 | accounts.py | Bank account creation, lookup and validation |
-| banking.py | Deposit and withdrawal totals |
-| models/bank_account.py | Bank account model, encapsulated balance and transaction history, deposits and withdrawals |
+| banking.py | Decimal-based deposit and withdrawal totals |
+| models/bank_account.py | Bank account model, encapsulated balance and transaction history, monetary normalization, deposits and withdrawals |
 | models/customer.py | Customer model and email updates |
-| validators.py | Financial input validation and exception handling |
+| validators.py | Decimal input parsing, financial validation and exception handling |
 | main.py | Command-line interface and application execution |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
@@ -217,7 +223,8 @@ The application has undergone manual integration and regression testing to valid
 | Code Refactoring and Regression | 8 | 8 |
 | Object-Oriented Banking Integration | 7 | 7 |
 | Transaction history refactoring (statement smoke test) | 1 | 1 |
-| **Total** | **58** | **58** |
+| Decimal monetary operations (CLI integration) | 1 | 1 |
+| **Total** | **59** | **59** |
 
 Manual test pass rate: 100%.
 
@@ -225,22 +232,22 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 51 automated tests implemented using Pytest.
+The project includes 56 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
-| Banking | 2 | 2 | 100% |
-| BankAccount model | 26 | 26 | 100% |
+| Banking | 2 | 2 | — |
+| BankAccount model | 31 | 31 | 100% |
 | Customer model | 2 | 2 | 100% |
-| Customers | 6 | 6 | 100% |
-| Accounts | 7 | 7 | 100% |
+| Customers | 6 | 6 | — |
+| Accounts | 7 | 7 | — |
 | Validators | 8 | 8 | 100% |
-| Main | 0 | 0 | 0% |
-| **Total** | **51** | **51** | **52%** |
+| Main | 0 | 0 | — |
+| **Total** | **56** | **56** | **55%** |
 
 Automated test pass rate: 100%.
 
-Last validation: December 10, 2026.
+Last validation: December 11, 2026.
 
 ### Testing Techniques
 
@@ -256,6 +263,7 @@ Last validation: December 10, 2026.
 - Deep copy validation
 - Read-only property validation
 - Object independence validation
+- Decimal precision, rounding and rejection of unnormalizable amounts
 - Statement coverage measurement
 
 ### Running Automated Tests
@@ -292,20 +300,17 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current coverage results:
+Current coverage results (individual rows shown only where confirmed by the latest terminal excerpt):
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
-| accounts.py | 21 | 0 | 100% |
-| banking.py | 12 | 0 | 100% |
-| customers.py | 16 | 0 | 100% |
-| models/bank_account.py | 30 | 0 | 100% |
+| models/bank_account.py | 42 | 0 | 100% |
 | models/customer.py | 7 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| main.py | 91 | 91 | 0% |
-| **Total** | **189** | **91** | **52%** |
+| Other modules (combined) | 141 | 91 | — |
+| **Total** | **202** | **91** | **55%** |
 
-The business and validation modules achieved 100% statement coverage.
+The BankAccount, Customer and Validators modules achieved 100% statement coverage. Individual coverage for the other modules was not included in the latest terminal excerpt.
 
 The command-line interface is not yet covered by automated tests.
 
@@ -322,7 +327,7 @@ Full statement coverage does not guarantee the absence of defects or complete co
 - In-memory data storage
 - No database persistence
 - No authentication or authorization
-- Floating-point representation of monetary values
+- No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
 - Additional business-layer financial validation required
 - No automated command-line interface testing
 - No REST API
@@ -357,7 +362,7 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Bank account balance encapsulation
 - [x] Object-oriented banking integration
 - [x] Transaction history encapsulation and defensive copying
-- [ ] Decimal-based monetary calculations
+- [x] Decimal-based monetary calculations
 - [ ] REST API with FastAPI
 - [ ] PostgreSQL integration
 - [ ] SQLAlchemy ORM
@@ -436,10 +441,10 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 - Versão: 0.1.0
 - Status: Em desenvolvimento (pré-release inicial v0.1.0 publicada)
-- Etapa atual: Encapsulamento do histórico de transações (DBP-016)
-- Testes automatizados: 51 aprovados
-- Cobertura geral de instruções: 52%
-- Cobertura de instruções dos módulos de negócio e validação testados: 100%
+- Etapa atual: Cálculos monetários utilizando Decimal (DBP-017)
+- Testes automatizados: 56 aprovados
+- Cobertura geral de instruções: 55%
+- Cobertura de instruções do modelo BankAccount: 100%
 
 As métricas abaixo descrevem a revisão atual de desenvolvimento, não a tag publicada v0.1.0 (54 testes, 51% de cobertura de instruções).
 
@@ -454,6 +459,8 @@ As métricas abaixo descrevem a revisão atual de desenvolvimento, não a tag pu
 - Validação da existência de clientes
 - Validação e processamento de depósitos
 - Validação e processamento de saques
+- Cálculos monetários com Decimal, duas casas decimais e arredondamento ROUND_HALF_UP
+- Rejeição de valores arredondados para zero ou que não podem ser normalizados
 - Saldos independentes por conta
 - Históricos de transações independentes
 - Histórico de transações encapsulado com cópias profundas defensivas
@@ -471,6 +478,8 @@ As métricas abaixo descrevem a revisão atual de desenvolvimento, não a tag pu
 - Testes unitários automatizados
 - Análise de cobertura de instruções
 
+As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
+
 A propriedade `BankAccount.history` retorna uma cópia profunda independente. A função redundante `get_statement()` foi removida; a CLI agora acessa diretamente a propriedade.
 
 ### Tecnologias e Ferramentas
@@ -478,6 +487,7 @@ A propriedade `BankAccount.history` retorna uma cópia profunda independente. A 
 | Tecnologia | Finalidade |
 |---|---|
 | Python 3.13 | Desenvolvimento backend |
+| Decimal (biblioteca padrão) | Aritmética monetária decimal |
 | Pytest 9.2.0 | Testes automatizados |
 | Pytest-cov 7.1.0 | Integração da cobertura de código |
 | Coverage 7.18.0 | Medição da cobertura de instruções |
@@ -491,6 +501,7 @@ A propriedade `BankAccount.history` retorna uma cópia profunda independente. A 
 - Programação orientada a objetos (POO)
 - Encapsulamento do saldo e do histórico de transações
 - Cópias defensivas de dados mutáveis das transações
+- Normalização monetária centralizada no modelo de conta bancária
 - Arquitetura modular
 - Separação de responsabilidades
 - Anotações de tipos (Type Hints)
@@ -547,10 +558,10 @@ digital-banking-platform/
 |---|---|
 | customers.py | Cadastro, busca e validação de clientes |
 | accounts.py | Criação, busca e validação de contas bancárias |
-| banking.py | Totalização de depósitos e saques |
-| models/bank_account.py | Modelo de conta, saldo e histórico encapsulados, depósitos e saques |
+| banking.py | Totalização de depósitos e saques com Decimal |
+| models/bank_account.py | Modelo de conta, saldo e histórico encapsulados, normalização monetária, depósitos e saques |
 | models/customer.py | Modelo de cliente e atualização de e-mail |
-| validators.py | Validação de entradas financeiras e tratamento de exceções |
+| validators.py | Conversão de entradas para Decimal, validação financeira e tratamento de exceções |
 | main.py | Interface de linha de comando e execução da aplicação |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
@@ -631,7 +642,8 @@ A aplicação passou por testes manuais de integração e regressão para valida
 | Refatoração e regressão | 8 | 8 |
 | Integração bancária orientada a objetos | 7 | 7 |
 | Refatoração do histórico (teste de integração do extrato) | 1 | 1 |
-| **Total** | **58** | **58** |
+| Operações monetárias com Decimal (integração CLI) | 1 | 1 |
+| **Total** | **59** | **59** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
@@ -639,22 +651,22 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 51 testes automatizados implementados utilizando Pytest.
+O projeto possui 56 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
-| Banking | 2 | 2 | 100% |
-| Modelo BankAccount | 26 | 26 | 100% |
+| Banking | 2 | 2 | — |
+| Modelo BankAccount | 31 | 31 | 100% |
 | Modelo Customer | 2 | 2 | 100% |
-| Customers | 6 | 6 | 100% |
-| Accounts | 7 | 7 | 100% |
+| Customers | 6 | 6 | — |
+| Accounts | 7 | 7 | — |
 | Validators | 8 | 8 | 100% |
-| Main | 0 | 0 | 0% |
-| **Total** | **51** | **51** | **52%** |
+| Main | 0 | 0 | — |
+| **Total** | **56** | **56** | **55%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação: 10/12/2026.
+Última validação: 11/12/2026.
 
 ### Técnicas de Teste
 
@@ -670,6 +682,7 @@ Taxa de aprovação dos testes automatizados: 100%.
 - Validação de cópias profundas (Deep Copy)
 - Validação de propriedade somente para leitura
 - Validação da independência entre objetos
+- Validação da precisão decimal, arredondamento e rejeição de valores não normalizáveis
 - Medição da cobertura de instruções
 
 ### Executando os Testes Automatizados
@@ -706,20 +719,17 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Resultados atuais de cobertura:
+Resultados atuais de cobertura (linhas individuais confirmadas no trecho mais recente do terminal):
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
-| accounts.py | 21 | 0 | 100% |
-| banking.py | 12 | 0 | 100% |
-| customers.py | 16 | 0 | 100% |
-| models/bank_account.py | 30 | 0 | 100% |
+| models/bank_account.py | 42 | 0 | 100% |
 | models/customer.py | 7 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| main.py | 91 | 91 | 0% |
-| **Total** | **189** | **91** | **52%** |
+| Demais módulos (agrupados) | 141 | 91 | — |
+| **Total** | **202** | **91** | **55%** |
 
-Os módulos de negócio e validação atingiram 100% de cobertura de instruções.
+Os módulos BankAccount, Customer e Validators atingiram 100% de cobertura de instruções. A cobertura individual dos demais módulos não consta no trecho mais recente do terminal.
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -736,7 +746,7 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 - Armazenamento de dados em memória
 - Ausência de persistência em banco de dados
 - Ausência de autenticação e autorização
-- Representação de valores monetários utilizando ponto flutuante
+- Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
 - Necessidade de validações financeiras adicionais na camada de negócio
 - Ausência de testes automatizados da interface CLI
 - Ausência de API REST
@@ -771,7 +781,7 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Encapsulamento do saldo bancário
 - [x] Integração bancária orientada a objetos
 - [x] Encapsulamento do histórico de transações e cópias defensivas
-- [ ] Cálculos monetários utilizando Decimal
+- [x] Cálculos monetários utilizando Decimal
 - [ ] API REST com FastAPI
 - [ ] Integração com PostgreSQL
 - [ ] ORM com SQLAlchemy
