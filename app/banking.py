@@ -1,6 +1,8 @@
-def calculate_total_deposits(history: list) -> float:
+from decimal import Decimal
+
+def calculate_total_deposits(history: list) -> Decimal:
     """Calculate the total amount of deposits."""
-    total = 0.0
+    total = Decimal("0.00")
 
     for transaction in history:
         if transaction["type"] == "deposit":
@@ -9,9 +11,9 @@ def calculate_total_deposits(history: list) -> float:
     return total 
 
 
-def calculate_total_withdrawals(history: list) -> float:
+def calculate_total_withdrawals(history: list) -> Decimal:
     """Calculate the total amount of withdrawals."""
-    total = 0.0
+    total = Decimal("0.00")
 
     for transaction in history:
         if transaction["type"] == "withdrawal":
