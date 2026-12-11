@@ -1,5 +1,4 @@
 from app.banking import (
-    get_statement,
     calculate_total_deposits,
     calculate_total_withdrawals
 )
@@ -118,7 +117,7 @@ def main() -> None:
             if account is None:
                 continue
 
-            statement = get_statement(account.history)
+            statement = account.history
             print("BANK STATEMENT")
 
             if not statement:

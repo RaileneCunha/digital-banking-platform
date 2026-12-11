@@ -1,6 +1,5 @@
 import pytest
 from app.banking import (
-    get_statement,
     calculate_total_deposits,
     calculate_total_withdrawals
 )
@@ -11,16 +10,6 @@ def account() -> BankAccount:
     """Provide a sample bank account for testing."""
     result = BankAccount("A001", "C001")
     return result
-
-
-def test_get_statement(account: BankAccount) -> None:
-    """Verify that the bank statement returns an independent copy of the transaction history."""
-    account.deposit(800.00)
-    statement = get_statement(account.history)
-    assert statement == account.history
-
-    statement[0]["amount"] = 1500.00
-    assert account.history[0]["amount"] == 800.00
 
 
 def test_calculate_total_deposits(account: BankAccount) -> None:
