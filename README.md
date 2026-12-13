@@ -3,8 +3,8 @@
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Pytest](https://img.shields.io/badge/Tests-59%20Passed-brightgreen)
 ![Coverage](https://img.shields.io/badge/Coverage-57%25-yellow)
-![Version](https://img.shields.io/badge/Version-0.1.0-blue)
-![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+![Version](https://img.shields.io/badge/Version-0.2.0-blue)
+![Status](https://img.shields.io/badge/Status-Pre--release-orange)
 
 [English](#english) | [Português](#português)
 
@@ -20,14 +20,23 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 ### Project Status
 
-- Version: 0.1.0
-- Status: In development (initial pre-release v0.1.0 published)
-- Current milestone: Transaction History Composition (DBP-018)
+- Version: 0.2.0
+- Status: Pre-release (v0.2.0 prepared for publication; active development)
+- Current milestone: Object-Oriented Banking (DBP-012 to DBP-018)
 - Automated tests: 59 passed
 - Overall statement coverage: 57%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
-The metrics below describe the current development revision, not the published v0.1.0 tag (54 tests, 51% statement coverage).
+The metrics below describe the v0.2.0 release candidate. The published v0.1.0 tag retains its historical metrics.
+
+### Release History
+
+| Version | Milestone | Automated tests passed | Statement coverage | Classification |
+|---|---|---:|---:|---|
+| v0.1.0 | Initial Release | 54 | 51% | Published pre-release |
+| v0.2.0 | Object-Oriented Banking | 59 | 57% | Pre-release prepared for publication |
+
+Key changes in v0.2.0: object-oriented customer and account models, read-only balance, encapsulated transaction history, Decimal monetary calculations, and transaction history composition and delegation.
 
 ### Features
 
@@ -227,7 +236,8 @@ The application has undergone manual integration and regression testing to valid
 | Object-Oriented Banking Integration | 7 | 7 |
 | Transaction history refactoring (statement smoke test) | 1 | 1 |
 | Decimal monetary operations (CLI integration) | 1 | 1 |
-| **Total** | **59** | **59** |
+| v0.2.0 CLI regression smoke test | 1 | 1 |
+| **Total** | **60** | **60** |
 
 Manual test pass rate: 100%.
 
@@ -251,7 +261,7 @@ The project includes 59 automated tests implemented using Pytest.
 
 Automated test pass rate: 100%.
 
-Last validation: December 12, 2026.
+Last regression validation: December 13, 2026 (59 passed in 0.49s, before the menu version update).
 
 ### Testing Techniques
 
@@ -368,6 +378,7 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Technical testing documentation
 - [ ] Automated CLI testing
 - [x] Initial pre-release (v0.1.0)
+- [ ] Publish second pre-release (v0.2.0)
 - [ ] First stable release
 - [x] Object-oriented programming
 - [x] Bank account balance encapsulation
@@ -396,6 +407,7 @@ The project follows a branch-based development workflow:
 - `main`: Published releases (including pre-releases)
 - `develop`: Development integration
 - `feature/*`: Feature implementation
+- `release/*`: Release preparation and final validation
 
 Development activities follow the workflow:
 
@@ -415,7 +427,7 @@ Pull Request
 Develop Integration
         |
         v
-Stable Release
+Release Preparation and Publication
 ```
 
 ### Commit Standards
@@ -451,14 +463,23 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 ### Status do Projeto
 
-- Versão: 0.1.0
-- Status: Em desenvolvimento (pré-release inicial v0.1.0 publicada)
-- Etapa atual: Composição do histórico de transações (DBP-018)
+- Versão: 0.2.0
+- Status: Pré-release (v0.2.0 preparada para publicação; desenvolvimento ativo)
+- Etapa atual: Arquitetura bancária orientada a objetos (DBP-012 a DBP-018)
 - Testes automatizados: 59 aprovados
 - Cobertura geral de instruções: 57%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
-As métricas abaixo descrevem a revisão atual de desenvolvimento, não a tag publicada v0.1.0 (54 testes, 51% de cobertura de instruções).
+As métricas abaixo descrevem a versão candidata v0.2.0. A tag publicada v0.1.0 mantém seus indicadores históricos.
+
+### Histórico de Releases
+
+| Versão | Marco | Testes automatizados aprovados | Cobertura de instruções | Classificação |
+|---|---|---:|---:|---|
+| v0.1.0 | Versão inicial | 54 | 51% | Pré-release publicada |
+| v0.2.0 | Arquitetura bancária orientada a objetos | 59 | 57% | Pré-release preparada para publicação |
+
+Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objetos, saldo somente para leitura, histórico encapsulado, cálculos monetários com Decimal e composição e delegação do histórico de transações.
 
 ### Funcionalidades
 
@@ -658,7 +679,8 @@ A aplicação passou por testes manuais de integração e regressão para valida
 | Integração bancária orientada a objetos | 7 | 7 |
 | Refatoração do histórico (teste de integração do extrato) | 1 | 1 |
 | Operações monetárias com Decimal (integração CLI) | 1 | 1 |
-| **Total** | **59** | **59** |
+| Teste manual de regressão da CLI para v0.2.0 | 1 | 1 |
+| **Total** | **60** | **60** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
@@ -682,7 +704,7 @@ O projeto possui 59 testes automatizados implementados utilizando Pytest.
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação: 12/12/2026.
+Última validação de regressão: 13/12/2026 (59 testes aprovados em 0,49 s, antes da atualização da versão no menu).
 
 ### Técnicas de Teste
 
@@ -799,6 +821,7 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Documentação técnica de testes
 - [ ] Testes automatizados da interface CLI
 - [x] Pré-release inicial (v0.1.0)
+- [ ] Publicar segunda pré-release (v0.2.0)
 - [ ] Primeira versão estável
 - [x] Programação orientada a objetos
 - [x] Encapsulamento do saldo bancário
@@ -827,6 +850,7 @@ O projeto utiliza um fluxo de desenvolvimento baseado em branches:
 - `main`: Versões publicadas (incluindo pré-releases)
 - `develop`: Integração de desenvolvimento
 - `feature/*`: Implementação de funcionalidades
+- `release/*`: Preparação e validação final de versões
 
 As atividades de desenvolvimento seguem o fluxo:
 
@@ -846,7 +870,7 @@ Pull Request
 Integração na Develop
         |
         v
-Publicação da Versão Estável
+Preparação e Publicação da Versão
 ```
 
 ### Padrão de Commits
