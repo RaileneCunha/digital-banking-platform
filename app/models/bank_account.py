@@ -1,5 +1,5 @@
-import copy
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from app.models.transaction_history import TransactionHistory
 
 class BankAccount:
     """Represent a bank account in the banking system."""
@@ -8,7 +8,7 @@ class BankAccount:
         self.account_id = account_id
         self.customer_id = customer_id
         self.__balance = Decimal("0.00")
-        self.__history = []
+        self.__history = TransactionHistory()
 
     @property
     def balance(self) -> Decimal:
@@ -18,7 +18,7 @@ class BankAccount:
     @property
     def history(self) -> list:
         """Return an independent copy of the transaction history."""
-        return copy.deepcopy(self.__history)
+        return self.__history.get_transactions()
 
     def __normalize_amount(self, amount: Decimal) -> Decimal | None:
         """Validate and normalize a monetary amount to two decimal places."""
@@ -38,8 +38,7 @@ class BankAccount:
         if amount is None:
             return False
         self.__balance += amount
-        self.__history.append({"type": "deposit",  
-                        "amount": amount})
+        self.__history.register_transaction("deposit", amount)
         return True
 
     def withdraw(self, amount: Decimal) -> bool:
@@ -50,8 +49,7 @@ class BankAccount:
         if amount > self.__balance:
             return False
         self.__balance -= amount
-        self.__history.append({"type": "withdrawal",  
-            "amount": amount})
+        self.__history.register_transaction("withdrawal", amount)
         return True
 
     def get_balance(self) -> Decimal:
