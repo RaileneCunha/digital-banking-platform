@@ -1,8 +1,4 @@
 from app.banking import (
-    get_balance,
-    get_statement,
-    deposit_to_account,
-    withdraw_from_account,
     calculate_total_deposits,
     calculate_total_withdrawals
 )
@@ -11,12 +7,14 @@ from app.customers import create_customer
 from app.validators import read_amount
 from app.accounts import (create_account, 
                           find_account)
+from app.models.bank_account import BankAccount
+from app.models.customer import Customer
 
 
 def show_menu() -> None:
     """Display the banking application menu."""
     print("================================")
-    print("DIGITAL BANKING PLATFORM \n v0.1.0")
+    print("DIGITAL BANKING PLATFORM \n v0.2.0")
     print("================================")
     print("1 - Register customer")
     print("2 - Create account")
@@ -26,7 +24,7 @@ def show_menu() -> None:
     print("6 - Bank statement")
     print("7 - Exit")
 
-def select_account(accounts: list) -> dict | None:
+def select_account(accounts: list[BankAccount]) -> BankAccount | None:
     """Request an account ID and return the matching account."""
     account_id = input("Enter account ID: ")
     account = find_account(accounts, account_id)
@@ -40,8 +38,8 @@ def select_account(accounts: list) -> dict | None:
 
 def main() -> None:
     """Control the execution of the banking application."""
-    customers = []
-    accounts = []
+    customers: list[Customer] = []
+    accounts: list[BankAccount] = []
 
     while True:
         show_menu()
@@ -79,7 +77,7 @@ def main() -> None:
                 continue
 
             amount = read_amount("Enter the deposit amount: ")
-            result = deposit_to_account(account, amount)
+            result = account.deposit(amount)
 
             if result:
                 print("Deposit completed successfully!")
@@ -95,7 +93,7 @@ def main() -> None:
 
             amount = read_amount("Enter the withdrawal amount: ")
 
-            result = withdraw_from_account(account, amount)
+            result = account.withdraw(amount)
 
             if result:
                 print("Withdrawal completed successfully!")
@@ -109,7 +107,7 @@ def main() -> None:
             if account is None:
                 continue
 
-            available_balance = get_balance(account['balance'])
+            available_balance = account.balance
             print(f"Available balance: R$ {available_balance:.2f}")
 
 
@@ -119,7 +117,7 @@ def main() -> None:
             if account is None:
                 continue
 
-            statement = get_statement(account["history"])
+            statement = account.history
             print("BANK STATEMENT")
 
             if not statement:
@@ -129,7 +127,7 @@ def main() -> None:
                     print(f"{transaction['type']}: {transaction['amount']:.2f}")
             total_deposits = calculate_total_deposits(statement)
             total_withdrawals = calculate_total_withdrawals(statement)
-            available_balance = get_balance(account['balance']) 
+            available_balance = account.balance 
             print("FINANCIAL SUMMARY")
             print(f"Total deposits: R$ {total_deposits:.2f}")
             print(f"Total withdrawals: R$ {total_withdrawals:.2f}")

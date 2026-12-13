@@ -1,14 +1,12 @@
-import pytest
-
+from decimal import Decimal
 from app.validators import read_amount
-
 
 
 def test_read_amount_valid(monkeypatch) -> None:
     """Verify that a valid amount is correctly returned."""
     monkeypatch.setattr("builtins.input", lambda _: "500.00")
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
 
 
 def test_read_amount_invalid_text(monkeypatch) -> None:
@@ -16,7 +14,7 @@ def test_read_amount_invalid_text(monkeypatch) -> None:
     inputs = iter(["abc", "500.00"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
 
 
 def test_read_amount_negative(monkeypatch) -> None:
@@ -24,7 +22,7 @@ def test_read_amount_negative(monkeypatch) -> None:
     inputs = iter(["-100", "500.00"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
 
 
 def test_read_amount_zero(monkeypatch) -> None:
@@ -32,7 +30,7 @@ def test_read_amount_zero(monkeypatch) -> None:
     inputs = iter(["0", "500.00"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
 
 
 def test_read_amount_positive_infinity(monkeypatch) -> None:
@@ -40,7 +38,7 @@ def test_read_amount_positive_infinity(monkeypatch) -> None:
     inputs = iter(["inf", "500.00"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
 
 
 def test_read_amount_negative_infinity(monkeypatch) -> None:
@@ -48,7 +46,7 @@ def test_read_amount_negative_infinity(monkeypatch) -> None:
     inputs = iter(["-inf", "500.00"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
 
 
 def test_read_amount_nan(monkeypatch) -> None:
@@ -56,7 +54,7 @@ def test_read_amount_nan(monkeypatch) -> None:
     inputs = iter(["nan", "500.00"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
 
 
 def test_read_amount_empty(monkeypatch) -> None:
@@ -64,4 +62,4 @@ def test_read_amount_empty(monkeypatch) -> None:
     inputs = iter(["", "500.00"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     result = read_amount("Enter amount: ")
-    assert result == 500.00
+    assert result == Decimal("500.00")
