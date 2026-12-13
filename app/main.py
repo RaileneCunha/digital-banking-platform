@@ -14,7 +14,7 @@ from app.models.customer import Customer
 def show_menu() -> None:
     """Display the banking application menu."""
     print("================================")
-    print("DIGITAL BANKING PLATFORM \n v0.1.0")
+    print("DIGITAL BANKING PLATFORM \n v0.2.0")
     print("================================")
     print("1 - Register customer")
     print("2 - Create account")
