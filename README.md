@@ -1,8 +1,8 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-59%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-57%25-yellow)
+![Pytest](https://img.shields.io/badge/Tests-61%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-59%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.2.0-blue)
 ![Status](https://img.shields.io/badge/Status-Pre--release-orange)
 
@@ -21,20 +21,20 @@ The project is developed incrementally, focusing on business logic, modular arch
 ### Project Status
 
 - Version: 0.2.0
-- Status: Pre-release (v0.2.0 prepared for publication; active development)
-- Current milestone: Object-Oriented Banking (DBP-012 to DBP-018)
-- Automated tests: 59 passed
-- Overall statement coverage: 57%
+- Status: Published pre-release v0.2.0; v0.3.0 in development
+- Current milestone: REST API foundation (DBP-019)
+- Automated tests: 61 passed
+- Overall statement coverage: 59%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
-The metrics below describe the v0.2.0 release candidate. The published v0.1.0 tag retains its historical metrics.
+Current metrics describe the development branch; published releases retain their historical metrics.
 
 ### Release History
 
 | Version | Milestone | Automated tests passed | Statement coverage | Classification |
 |---|---|---:|---:|---|
 | v0.1.0 | Initial Release | 54 | 51% | Published pre-release |
-| v0.2.0 | Object-Oriented Banking | 59 | 57% | Pre-release prepared for publication |
+| v0.2.0 | Object-Oriented Banking | 59 | 57% | Published pre-release |
 
 Key changes in v0.2.0: object-oriented customer and account models, read-only balance, encapsulated transaction history, Decimal monetary calculations, and transaction history composition and delegation.
 
@@ -67,6 +67,8 @@ Key changes in v0.2.0: object-oriented customer and account models, read-only ba
 - Reusable account selection logic
 - Automated unit testing
 - Statement coverage analysis
+- FastAPI REST API foundation with welcome and health endpoints
+- Interactive OpenAPI documentation (Swagger UI)
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
 
@@ -77,6 +79,9 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 | Technology | Purpose |
 |---|---|
 | Python 3.13 | Backend development |
+| FastAPI 0.168.1 | REST API framework |
+| Uvicorn | ASGI server |
+| TestClient | HTTP endpoint testing |
 | Decimal (standard library) | Decimal monetary arithmetic |
 | Pytest 9.2.0 | Automated testing |
 | Pytest-cov 7.1.0 | Code coverage integration |
@@ -116,6 +121,9 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 digital-banking-platform/
 ├── app/
 │   ├── __init__.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   └── main.py
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
@@ -128,6 +136,7 @@ digital-banking-platform/
 │       └── transaction_history.py
 ├── tests/
 │   ├── test_accounts.py
+│   ├── test_api.py
 │   ├── test_bank_account_model.py
 │   ├── test_banking.py
 │   ├── test_customer_model.py
@@ -140,6 +149,7 @@ digital-banking-platform/
 │   └── automated-testing.md
 ├── .gitignore
 ├── pytest.ini
+├── requirements.txt
 ├── requirements-dev.txt
 └── README.md
 ```
@@ -156,10 +166,12 @@ digital-banking-platform/
 | models/transaction_history.py | Transaction registration and defensive copying of history |
 | validators.py | Decimal input parsing, financial validation and exception handling |
 | main.py | Command-line interface and application execution |
+| api/main.py | FastAPI application and initial HTTP endpoints |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
 | pytest.ini | Pytest configuration |
-| requirements-dev.txt | Development dependencies |
+| requirements.txt | Application dependencies |
+| requirements-dev.txt | Development and application dependencies |
 
 ### Getting Started
 
@@ -199,7 +211,7 @@ On Linux or macOS:
 source .venv/bin/activate
 ```
 
-Install development dependencies:
+Install development dependencies (includes application dependencies):
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -210,6 +222,21 @@ Run the application:
 ```bash
 python -m app.main
 ```
+
+### Running the REST API
+
+```bash
+python -m uvicorn app.api.main:app --reload
+```
+
+Local server: http://127.0.0.1:8000. Interactive documentation: http://127.0.0.1:8000/docs. OpenAPI schema: `/openapi.json`.
+
+| Method | Endpoint | Expected status | Response |
+|---|---|---:|---|
+| GET | `/` | 200 | Welcome message and API version `0.3.0-dev` |
+| GET | `/health` | 200 | `{"status": "healthy"}` |
+
+The health endpoint confirms application responsiveness only. Banking operations are not yet exposed through the API.
 
 ### Application Menu
 
@@ -237,7 +264,8 @@ The application has undergone manual integration and regression testing to valid
 | Transaction history refactoring (statement smoke test) | 1 | 1 |
 | Decimal monetary operations (CLI integration) | 1 | 1 |
 | v0.2.0 CLI regression smoke test | 1 | 1 |
-| **Total** | **60** | **60** |
+| REST API foundation (root and health) | 2 | 2 |
+| **Total** | **62** | **62** |
 
 Manual test pass rate: 100%.
 
@@ -245,7 +273,7 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 59 automated tests implemented using Pytest.
+The project includes 61 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -257,11 +285,12 @@ The project includes 59 automated tests implemented using Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| **Total** | **59** | **59** | **57%** |
+| REST API | 2 | 2 | 100% |
+| **Total** | **61** | **61** | **59%** |
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 13, 2026 (59 passed in 0.49s, before the menu version update).
+Last regression validation: December 15, 2026 (61 passed in 1.21s).
 
 ### Testing Techniques
 
@@ -280,6 +309,7 @@ Last regression validation: December 13, 2026 (59 passed in 0.49s, before the me
 - TransactionHistory registration, defensive copying and instance independence
 - Decimal precision, rounding and rejection of unnormalizable amounts
 - Statement coverage measurement
+- HTTP endpoint testing with TestClient (status codes and JSON responses)
 
 ### Running Automated Tests
 
@@ -329,7 +359,8 @@ Current coverage results:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| **Total** | **212** | **91** | **57%** |
+| api/ (combined) | 8 | 0 | 100% |
+| **Total** | **220** | **91** | **59%** |
 
 All measured non-CLI modules with executable statements achieved 100% statement coverage.
 
@@ -351,7 +382,7 @@ Full statement coverage does not guarantee the absence of defects or complete co
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
 - Additional business-layer financial validation required
 - No automated command-line interface testing
-- No REST API
+- REST API limited to welcome and health endpoints; no banking endpoints yet
 - No automated CI/CD pipeline
 - No production deployment
 
@@ -378,7 +409,7 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Technical testing documentation
 - [ ] Automated CLI testing
 - [x] Initial pre-release (v0.1.0)
-- [ ] Publish second pre-release (v0.2.0)
+- [x] Publish second pre-release (v0.2.0)
 - [ ] First stable release
 - [x] Object-oriented programming
 - [x] Bank account balance encapsulation
@@ -386,7 +417,8 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Transaction history encapsulation and defensive copying
 - [x] Decimal-based monetary calculations
 - [x] Transaction history composition and delegation (DBP-018)
-- [ ] REST API with FastAPI
+- [x] REST API foundation with FastAPI (DBP-019)
+- [ ] Banking operations exposed through REST API
 - [ ] PostgreSQL integration
 - [ ] SQLAlchemy ORM
 - [ ] Database migrations
@@ -464,20 +496,20 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 ### Status do Projeto
 
 - Versão: 0.2.0
-- Status: Pré-release (v0.2.0 preparada para publicação; desenvolvimento ativo)
-- Etapa atual: Arquitetura bancária orientada a objetos (DBP-012 a DBP-018)
-- Testes automatizados: 59 aprovados
-- Cobertura geral de instruções: 57%
+- Status: Pré-release v0.2.0 publicada; v0.3.0 em desenvolvimento
+- Etapa atual: Fundamentos da API REST (DBP-019)
+- Testes automatizados: 61 aprovados
+- Cobertura geral de instruções: 59%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
-As métricas abaixo descrevem a versão candidata v0.2.0. A tag publicada v0.1.0 mantém seus indicadores históricos.
+As métricas atuais descrevem a branch de desenvolvimento; as releases publicadas mantêm seus indicadores históricos.
 
 ### Histórico de Releases
 
 | Versão | Marco | Testes automatizados aprovados | Cobertura de instruções | Classificação |
 |---|---|---:|---:|---|
 | v0.1.0 | Versão inicial | 54 | 51% | Pré-release publicada |
-| v0.2.0 | Arquitetura bancária orientada a objetos | 59 | 57% | Pré-release preparada para publicação |
+| v0.2.0 | Arquitetura bancária orientada a objetos | 59 | 57% | Pré-release publicada |
 
 Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objetos, saldo somente para leitura, histórico encapsulado, cálculos monetários com Decimal e composição e delegação do histórico de transações.
 
@@ -510,6 +542,8 @@ Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objeto
 - Reutilização da lógica de seleção de contas
 - Testes unitários automatizados
 - Análise de cobertura de instruções
+- Fundamentos da API REST com FastAPI e endpoints de boas-vindas e saúde
+- Documentação interativa OpenAPI (Swagger UI)
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
 
@@ -520,6 +554,9 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 | Tecnologia | Finalidade |
 |---|---|
 | Python 3.13 | Desenvolvimento backend |
+| FastAPI 0.168.1 | Framework de API REST |
+| Uvicorn | Servidor ASGI |
+| TestClient | Testes de endpoints HTTP |
 | Decimal (biblioteca padrão) | Aritmética monetária decimal |
 | Pytest 9.2.0 | Testes automatizados |
 | Pytest-cov 7.1.0 | Integração da cobertura de código |
@@ -559,6 +596,9 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 digital-banking-platform/
 ├── app/
 │   ├── __init__.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   └── main.py
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
@@ -571,6 +611,7 @@ digital-banking-platform/
 │       └── transaction_history.py
 ├── tests/
 │   ├── test_accounts.py
+│   ├── test_api.py
 │   ├── test_bank_account_model.py
 │   ├── test_banking.py
 │   ├── test_customer_model.py
@@ -583,6 +624,7 @@ digital-banking-platform/
 │   └── automated-testing.md
 ├── .gitignore
 ├── pytest.ini
+├── requirements.txt
 ├── requirements-dev.txt
 └── README.md
 ```
@@ -599,10 +641,12 @@ digital-banking-platform/
 | models/transaction_history.py | Registro de transações e cópias defensivas do histórico |
 | validators.py | Conversão de entradas para Decimal, validação financeira e tratamento de exceções |
 | main.py | Interface de linha de comando e execução da aplicação |
+| api/main.py | Aplicação FastAPI e endpoints HTTP iniciais |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
 | pytest.ini | Configuração do Pytest |
-| requirements-dev.txt | Dependências de desenvolvimento |
+| requirements.txt | Dependências da aplicação |
+| requirements-dev.txt | Dependências de desenvolvimento e da aplicação |
 
 ### Como Executar
 
@@ -642,7 +686,7 @@ No Linux ou macOS:
 source .venv/bin/activate
 ```
 
-Instale as dependências de desenvolvimento:
+Instale as dependências de desenvolvimento (inclui as dependências da aplicação):
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -653,6 +697,21 @@ Execute a aplicação:
 ```bash
 python -m app.main
 ```
+
+### Executando a API REST
+
+```bash
+python -m uvicorn app.api.main:app --reload
+```
+
+Servidor local: http://127.0.0.1:8000. Documentação interativa: http://127.0.0.1:8000/docs. Esquema OpenAPI: `/openapi.json`.
+
+| Método | Endpoint | Status esperado | Resposta |
+|---|---|---:|---|
+| GET | `/` | 200 | Mensagem de boas-vindas e versão da API `0.3.0-dev` |
+| GET | `/health` | 200 | `{"status": "healthy"}` |
+
+O endpoint de saúde confirma apenas que a aplicação responde. As operações bancárias ainda não estão expostas pela API.
 
 ### Menu da Aplicação
 
@@ -680,7 +739,8 @@ A aplicação passou por testes manuais de integração e regressão para valida
 | Refatoração do histórico (teste de integração do extrato) | 1 | 1 |
 | Operações monetárias com Decimal (integração CLI) | 1 | 1 |
 | Teste manual de regressão da CLI para v0.2.0 | 1 | 1 |
-| **Total** | **60** | **60** |
+| Fundamentos da API REST (rota principal e saúde) | 2 | 2 |
+| **Total** | **62** | **62** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
@@ -688,7 +748,7 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 59 testes automatizados implementados utilizando Pytest.
+O projeto possui 61 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -700,11 +760,12 @@ O projeto possui 59 testes automatizados implementados utilizando Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| **Total** | **59** | **59** | **57%** |
+| API REST | 2 | 2 | 100% |
+| **Total** | **61** | **61** | **59%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 13/12/2026 (59 testes aprovados em 0,49 s, antes da atualização da versão no menu).
+Última validação de regressão: 15/12/2026 (61 testes aprovados em 1,21 s).
 
 ### Técnicas de Teste
 
@@ -723,6 +784,7 @@ Taxa de aprovação dos testes automatizados: 100%.
 - Registro, cópias defensivas e independência de instâncias de TransactionHistory
 - Validação da precisão decimal, arredondamento e rejeição de valores não normalizáveis
 - Medição da cobertura de instruções
+- Testes de endpoints HTTP com TestClient (códigos de status e respostas JSON)
 
 ### Executando os Testes Automatizados
 
@@ -772,7 +834,8 @@ Resultados atuais de cobertura:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| **Total** | **212** | **91** | **57%** |
+| api/ (consolidado) | 8 | 0 | 100% |
+| **Total** | **220** | **91** | **59%** |
 
 Todos os módulos medidos com instruções executáveis, exceto a CLI, atingiram 100% de cobertura de instruções.
 
@@ -794,7 +857,7 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
 - Necessidade de validações financeiras adicionais na camada de negócio
 - Ausência de testes automatizados da interface CLI
-- Ausência de API REST
+- API REST limitada aos endpoints de boas-vindas e saúde; operações bancárias ainda não expostas
 - Ausência de pipeline automatizado de CI/CD
 - Ausência de deploy em produção
 
@@ -821,7 +884,7 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Documentação técnica de testes
 - [ ] Testes automatizados da interface CLI
 - [x] Pré-release inicial (v0.1.0)
-- [ ] Publicar segunda pré-release (v0.2.0)
+- [x] Publicar segunda pré-release (v0.2.0)
 - [ ] Primeira versão estável
 - [x] Programação orientada a objetos
 - [x] Encapsulamento do saldo bancário
@@ -829,7 +892,8 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Encapsulamento do histórico de transações e cópias defensivas
 - [x] Cálculos monetários utilizando Decimal
 - [x] Composição e delegação do histórico de transações (DBP-018)
-- [ ] API REST com FastAPI
+- [x] Fundamentos da API REST com FastAPI (DBP-019)
+- [ ] Exposição das operações bancárias pela API REST
 - [ ] Integração com PostgreSQL
 - [ ] ORM com SQLAlchemy
 - [ ] Migrações de banco de dados
