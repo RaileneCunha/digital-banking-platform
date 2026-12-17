@@ -1,10 +1,10 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-61%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-59%25-yellow)
-![Version](https://img.shields.io/badge/Version-0.2.0-blue)
-![Status](https://img.shields.io/badge/Status-Pre--release-orange)
+![Pytest](https://img.shields.io/badge/Tests-66%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-63%25-yellow)
+![Version](https://img.shields.io/badge/Version-0.3.0--dev-blue)
+![Status](https://img.shields.io/badge/Status-In%20development-orange)
 
 [English](#english) | [Português](#português)
 
@@ -20,11 +20,11 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 ### Project Status
 
-- Version: 0.2.0
+- Version: 0.3.0-dev
 - Status: Published pre-release v0.2.0; v0.3.0 in development
-- Current milestone: REST API foundation (DBP-019)
-- Automated tests: 61 passed
-- Overall statement coverage: 59%
+- Current milestone: Customer REST API (DBP-020)
+- Automated tests: 66 passed
+- Overall statement coverage: 63%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
 Current metrics describe the development branch; published releases retain their historical metrics.
@@ -68,6 +68,9 @@ Key changes in v0.2.0: object-oriented customer and account models, read-only ba
 - Automated unit testing
 - Statement coverage analysis
 - FastAPI REST API foundation with welcome and health endpoints
+- Customer registration and lookup through REST endpoints
+- Separate Pydantic request and response schemas with email validation
+- Reuse of customer business rules and HTTP error handling (404, 409, 422)
 - Interactive OpenAPI documentation (Swagger UI)
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
@@ -81,6 +84,7 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 | Python 3.13 | Backend development |
 | FastAPI 0.168.1 | REST API framework |
 | Uvicorn | ASGI server |
+| Pydantic | Request and response schemas and email validation |
 | TestClient | HTTP endpoint testing |
 | Decimal (standard library) | Decimal monetary arithmetic |
 | Pytest 9.2.0 | Automated testing |
@@ -123,7 +127,8 @@ digital-banking-platform/
 │   ├── __init__.py
 │   ├── api/
 │   │   ├── __init__.py
-│   │   └── main.py
+│   │   ├── main.py
+│   │   └── schemas.py
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
@@ -166,7 +171,8 @@ digital-banking-platform/
 | models/transaction_history.py | Transaction registration and defensive copying of history |
 | validators.py | Decimal input parsing, financial validation and exception handling |
 | main.py | Command-line interface and application execution |
-| api/main.py | FastAPI application and initial HTTP endpoints |
+| api/main.py | FastAPI application, HTTP endpoints and in-memory customer storage |
+| api/schemas.py | Pydantic request and response contracts |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
 | pytest.ini | Pytest configuration |
@@ -235,8 +241,10 @@ Local server: http://127.0.0.1:8000. Interactive documentation: http://127.0.0.1
 |---|---|---:|---|
 | GET | `/` | 200 | Welcome message and API version `0.3.0-dev` |
 | GET | `/health` | 200 | `{"status": "healthy"}` |
+| POST | `/customers` | 201, 409, 422 | Register customer; duplicate ID or invalid request |
+| GET | `/customers/{customer_id}` | 200, 404 | Retrieve customer or report missing customer |
 
-The health endpoint confirms application responsiveness only. Banking operations are not yet exposed through the API.
+The health endpoint confirms application responsiveness only. Customer endpoints reuse `create_customer()` and `find_customer()`. Both schemas contain `customer_id`, `name` and `email`. Customer data is stored in memory, separately from the CLI. Account and financial operations are not yet exposed. Error responses 404 and 409 are not explicitly declared in OpenAPI.
 
 ### Application Menu
 
@@ -265,7 +273,8 @@ The application has undergone manual integration and regression testing to valid
 | Decimal monetary operations (CLI integration) | 1 | 1 |
 | v0.2.0 CLI regression smoke test | 1 | 1 |
 | REST API foundation (root and health) | 2 | 2 |
-| **Total** | **62** | **62** |
+| Customer REST API (DBP-020) | 5 | 5 |
+| **Total** | **67** | **67** |
 
 Manual test pass rate: 100%.
 
@@ -273,7 +282,7 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 61 automated tests implemented using Pytest.
+The project includes 66 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -285,12 +294,12 @@ The project includes 61 automated tests implemented using Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| REST API | 2 | 2 | 100% |
-| **Total** | **61** | **61** | **59%** |
+| REST API | 7 | 7 | 100%* |
+| **Total** | **66** | **66** | **63%** |
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 15, 2026 (61 passed in 1.21s).
+Last regression validation: December 16, 2026 (66 passed in 1.22s).
 
 ### Testing Techniques
 
@@ -310,6 +319,8 @@ Last regression validation: December 15, 2026 (61 passed in 1.21s).
 - Decimal precision, rounding and rejection of unnormalizable amounts
 - Statement coverage measurement
 - HTTP endpoint testing with TestClient (status codes and JSON responses)
+- Automatic fixture for customer data isolation before and after each test
+- Validation of duplicate IDs, missing customers and invalid email requests
 
 ### Running Automated Tests
 
@@ -359,10 +370,10 @@ Current coverage results:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| api/ (combined) | 8 | 0 | 100% |
-| **Total** | **220** | **91** | **59%** |
+| api/ (combined) | 33* | 0* | 100%* |
+| **Total** | **245** | **91** | **63%** |
 
-All measured non-CLI modules with executable statements achieved 100% statement coverage.
+* API coverage is inferred from the previous module counts and the new aggregate report (245 statements, 91 missing); the full current per-module report was not supplied.
 
 The command-line interface is not yet covered by automated tests.
 
@@ -382,7 +393,9 @@ Full statement coverage does not guarantee the absence of defects or complete co
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
 - Additional business-layer financial validation required
 - No automated command-line interface testing
-- REST API limited to welcome and health endpoints; no banking endpoints yet
+- REST API limited to welcome, health and customer registration and lookup; no account or financial endpoints yet
+- Customer email exposed by the API without authentication; not suitable for real customer data
+- In-memory customer storage has no concurrency guarantees
 - No automated CI/CD pipeline
 - No production deployment
 
@@ -418,6 +431,7 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Decimal-based monetary calculations
 - [x] Transaction history composition and delegation (DBP-018)
 - [x] REST API foundation with FastAPI (DBP-019)
+- [x] Customer REST API and validation (DBP-020)
 - [ ] Banking operations exposed through REST API
 - [ ] PostgreSQL integration
 - [ ] SQLAlchemy ORM
@@ -495,11 +509,11 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 ### Status do Projeto
 
-- Versão: 0.2.0
+- Versão: 0.3.0-dev
 - Status: Pré-release v0.2.0 publicada; v0.3.0 em desenvolvimento
-- Etapa atual: Fundamentos da API REST (DBP-019)
-- Testes automatizados: 61 aprovados
-- Cobertura geral de instruções: 59%
+- Etapa atual: API REST de clientes (DBP-020)
+- Testes automatizados: 66 aprovados
+- Cobertura geral de instruções: 63%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
 As métricas atuais descrevem a branch de desenvolvimento; as releases publicadas mantêm seus indicadores históricos.
@@ -543,6 +557,9 @@ Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objeto
 - Testes unitários automatizados
 - Análise de cobertura de instruções
 - Fundamentos da API REST com FastAPI e endpoints de boas-vindas e saúde
+- Cadastro e consulta de clientes pela API REST
+- Schemas Pydantic separados para entrada e saída, com validação de e-mail
+- Reutilização das regras de negócio de clientes e tratamento de erros HTTP (404, 409, 422)
 - Documentação interativa OpenAPI (Swagger UI)
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
@@ -556,6 +573,7 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 | Python 3.13 | Desenvolvimento backend |
 | FastAPI 0.168.1 | Framework de API REST |
 | Uvicorn | Servidor ASGI |
+| Pydantic | Schemas de entrada e saída e validação de e-mail |
 | TestClient | Testes de endpoints HTTP |
 | Decimal (biblioteca padrão) | Aritmética monetária decimal |
 | Pytest 9.2.0 | Testes automatizados |
@@ -598,7 +616,8 @@ digital-banking-platform/
 │   ├── __init__.py
 │   ├── api/
 │   │   ├── __init__.py
-│   │   └── main.py
+│   │   ├── main.py
+│   │   └── schemas.py
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
@@ -641,7 +660,8 @@ digital-banking-platform/
 | models/transaction_history.py | Registro de transações e cópias defensivas do histórico |
 | validators.py | Conversão de entradas para Decimal, validação financeira e tratamento de exceções |
 | main.py | Interface de linha de comando e execução da aplicação |
-| api/main.py | Aplicação FastAPI e endpoints HTTP iniciais |
+| api/main.py | Aplicação FastAPI, endpoints HTTP e armazenamento de clientes em memória |
+| api/schemas.py | Contratos Pydantic de entrada e saída |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
 | pytest.ini | Configuração do Pytest |
@@ -710,8 +730,10 @@ Servidor local: http://127.0.0.1:8000. Documentação interativa: http://127.0.0
 |---|---|---:|---|
 | GET | `/` | 200 | Mensagem de boas-vindas e versão da API `0.3.0-dev` |
 | GET | `/health` | 200 | `{"status": "healthy"}` |
+| POST | `/customers` | 201, 409, 422 | Cadastrar cliente; ID duplicado ou requisição inválida |
+| GET | `/customers/{customer_id}` | 200, 404 | Consultar cliente ou informar ausência |
 
-O endpoint de saúde confirma apenas que a aplicação responde. As operações bancárias ainda não estão expostas pela API.
+O endpoint de saúde confirma apenas que a aplicação responde. Os endpoints de clientes reutilizam `create_customer()` e `find_customer()`. Ambos os schemas contêm `customer_id`, `name` e `email`. Os dados de clientes ficam em memória, separados da CLI. Operações de contas e financeiras ainda não estão expostas. As respostas de erro 404 e 409 não estão declaradas explicitamente no OpenAPI.
 
 ### Menu da Aplicação
 
@@ -740,7 +762,8 @@ A aplicação passou por testes manuais de integração e regressão para valida
 | Operações monetárias com Decimal (integração CLI) | 1 | 1 |
 | Teste manual de regressão da CLI para v0.2.0 | 1 | 1 |
 | Fundamentos da API REST (rota principal e saúde) | 2 | 2 |
-| **Total** | **62** | **62** |
+| API REST de clientes (DBP-020) | 5 | 5 |
+| **Total** | **67** | **67** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
@@ -748,7 +771,7 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 61 testes automatizados implementados utilizando Pytest.
+O projeto possui 66 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -760,12 +783,12 @@ O projeto possui 61 testes automatizados implementados utilizando Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| API REST | 2 | 2 | 100% |
-| **Total** | **61** | **61** | **59%** |
+| API REST | 7 | 7 | 100%* |
+| **Total** | **66** | **66** | **63%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 15/12/2026 (61 testes aprovados em 1,21 s).
+Última validação de regressão: 16/12/2026 (66 testes aprovados em 1,22 s).
 
 ### Técnicas de Teste
 
@@ -785,6 +808,8 @@ Taxa de aprovação dos testes automatizados: 100%.
 - Validação da precisão decimal, arredondamento e rejeição de valores não normalizáveis
 - Medição da cobertura de instruções
 - Testes de endpoints HTTP com TestClient (códigos de status e respostas JSON)
+- Fixture automática para isolamento dos dados de clientes antes e depois de cada teste
+- Validação de IDs duplicados, clientes inexistentes e requisições com e-mail inválido
 
 ### Executando os Testes Automatizados
 
@@ -834,10 +859,10 @@ Resultados atuais de cobertura:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| api/ (consolidado) | 8 | 0 | 100% |
-| **Total** | **220** | **91** | **59%** |
+| api/ (consolidado) | 33* | 0* | 100%* |
+| **Total** | **245** | **91** | **63%** |
 
-Todos os módulos medidos com instruções executáveis, exceto a CLI, atingiram 100% de cobertura de instruções.
+* A cobertura da API foi inferida a partir dos números anteriores por módulo e do novo relatório consolidado (245 instruções, 91 não cobertas); o relatório atual completo por módulo não foi fornecido.
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -857,7 +882,9 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
 - Necessidade de validações financeiras adicionais na camada de negócio
 - Ausência de testes automatizados da interface CLI
-- API REST limitada aos endpoints de boas-vindas e saúde; operações bancárias ainda não expostas
+- API REST limitada a boas-vindas, saúde, cadastro e consulta de clientes; sem endpoints de contas ou operações financeiras
+- E-mail de clientes exposto pela API sem autenticação; inadequado para dados reais
+- Armazenamento de clientes em memória sem garantias de concorrência
 - Ausência de pipeline automatizado de CI/CD
 - Ausência de deploy em produção
 
@@ -893,6 +920,7 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Cálculos monetários utilizando Decimal
 - [x] Composição e delegação do histórico de transações (DBP-018)
 - [x] Fundamentos da API REST com FastAPI (DBP-019)
+- [x] API REST de clientes e validação (DBP-020)
 - [ ] Exposição das operações bancárias pela API REST
 - [ ] Integração com PostgreSQL
 - [ ] ORM com SQLAlchemy
