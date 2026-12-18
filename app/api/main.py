@@ -1,7 +1,9 @@
 from fastapi import FastAPI, HTTPException
-from app.api.schemas import CustomerRequest, CustomerResponse
-from app.customers import create_customer, find_customer
+from app.api.schemas import CustomerRequest, CustomerResponse, AccountRequest, AccountResponse
+from app.customers import create_customer, find_customer, customer_exists
 from app.models.customer import Customer
+from app.models.bank_account import BankAccount
+from app.accounts import create_account, find_account, account_exists
 
 
 app = FastAPI(title="Digital Banking Platform",
@@ -9,6 +11,7 @@ app = FastAPI(title="Digital Banking Platform",
               version="0.3.0-dev")
 
 customers: list[Customer] = []
+accounts: list[BankAccount] = []
 
 @app.get("/health")
 def health_check() -> dict:
@@ -46,3 +49,36 @@ def get_customer(customer_id: str):
             detail="Customer not found"
         )
     return customer
+
+
+@app.post("/accounts", response_model=AccountResponse, status_code=201)
+def register_account(account: AccountRequest):
+    """Register a new bank account."""
+    account_ex = account_exists(accounts, account.account_id)
+    if account_ex:
+        raise HTTPException(
+            status_code=409,
+            detail="Account already exists"
+        )
+    customer_ex = customer_exists(customers, account.customer_id)
+    if not customer_ex:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found"
+        )
+    create_account(accounts, customers, account.account_id, account.customer_id)
+    return find_account(accounts, account.account_id)
+
+
+
+@app.get("/accounts/{account_id}", response_model=AccountResponse, status_code=200)
+def get_account(account_id: str):
+    """Retrieve a bank accounts by its identifier"""
+    account = find_account(accounts, account_id)
+    if account is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Account not found"
+        )
+    return account
+
