@@ -1,8 +1,8 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-72%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-67%25-yellow)
+![Pytest](https://img.shields.io/badge/Tests-82%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-69%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.3.0--dev-blue)
 ![Status](https://img.shields.io/badge/Status-In%20development-orange)
 
@@ -22,9 +22,9 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 - Version: 0.3.0-dev
 - Status: Published pre-release v0.2.0; v0.3.0 in development
-- Current milestone: Bank account REST API (DBP-021)
-- Automated tests: 72 passed
-- Overall statement coverage: 67%
+- Current milestone: Financial Operations REST API (DBP-022)
+- Automated tests: 82 passed
+- Overall statement coverage: 69%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
 Current metrics describe the development branch; published releases retain their historical metrics.
@@ -74,6 +74,9 @@ Key changes in v0.2.0: object-oriented customer and account models, read-only ba
 - Bank account registration and lookup through REST endpoints
 - Account request and response schemas, with Decimal balance serialized as a string
 - Duplicate account and customer existence validation
+- Deposit, withdrawal and balance consultation through REST endpoints
+- Decimal transaction request schema and reuse of BankAccount financial rules
+- HTTP error handling for rejected operations (400), missing accounts (404) and invalid requests (422)
 - Interactive OpenAPI documentation (Swagger UI)
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
@@ -248,8 +251,11 @@ Local server: http://127.0.0.1:8000. Interactive documentation: http://127.0.0.1
 | GET | `/customers/{customer_id}` | 200, 404 | Retrieve customer or report missing customer |
 | POST | `/accounts` | 201, 404, 409, 422 | Register account; missing customer, duplicate account or invalid request |
 | GET | `/accounts/{account_id}` | 200, 404 | Retrieve account and balance or report missing account |
+| POST | `/accounts/{account_id}/deposit` | 200, 400, 404, 422 | Deposit funds and return updated account |
+| POST | `/accounts/{account_id}/withdraw` | 200, 400, 404, 422 | Withdraw funds and return updated account |
+| GET | `/accounts/{account_id}/balance` | 200, 404 | Retrieve account and current balance |
 
-The health endpoint confirms application responsiveness only. Customer endpoints reuse `create_customer()` and `find_customer()`. Both schemas contain `customer_id`, `name` and `email`. Account endpoints reuse `create_account()`, `find_account()`, `account_exists()` and `customer_exists()`. `AccountRequest` contains `account_id` and `customer_id`; `AccountResponse` also includes `balance`, serialized as a string (initially `"0.00"`). Customer and account data are stored in memory, separately from the CLI. Financial operations are not yet exposed. Error responses 404 and 409 are not explicitly declared in OpenAPI.
+The health endpoint confirms application responsiveness only. Customer endpoints reuse `create_customer()` and `find_customer()`. Both schemas contain `customer_id`, `name` and `email`. Account endpoints reuse `create_account()`, `find_account()`, `account_exists()` and `customer_exists()`. `AccountRequest` contains `account_id` and `customer_id`; `AccountResponse` also includes `balance`, serialized as a string (initially `"0.00"`). Customer and account data are stored in memory, separately from the CLI. Financial endpoints locate the account and delegate deposits and withdrawals to `BankAccount`. `TransactionRequest` accepts `amount: Decimal`; send monetary values as strings, for example `{"amount": "150.125"}`. A successful deposit into an empty account returns `AccountResponse` with balance `"150.13"`. Rejected operations return generic errors (400); missing accounts return 404 and invalid request bodies return 422. The balance endpoint also returns `AccountResponse`. Error responses 400, 404 and 409 are not explicitly declared in OpenAPI.
 
 ### Application Menu
 
@@ -280,7 +286,8 @@ The application has undergone manual integration and regression testing to valid
 | REST API foundation (root and health) | 2 | 2 |
 | Customer REST API (DBP-020) | 5 | 5 |
 | Bank account REST API (DBP-021, including customer setup) | 7 | 7 |
-| **Total** | **74** | **74** |
+| Financial Operations REST API (DBP-022) | 10 | 10 |
+| **Total** | **84** | **84** |
 
 Manual test pass rate: 100%.
 
@@ -288,7 +295,7 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 72 automated tests implemented using Pytest.
+The project includes 82 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -300,12 +307,12 @@ The project includes 72 automated tests implemented using Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| REST API | 13 | 13 | 100%* |
-| **Total** | **72** | **72** | **67%** |
+| REST API | 23 | 23 | 100%* |
+| **Total** | **82** | **82** | **69%** |
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 18, 2026 (72 passed in 1.47s).
+Last regression validation: December 20, 2026 (82 passed in 1.92s).
 
 ### Testing Techniques
 
@@ -327,6 +334,7 @@ Last regression validation: December 18, 2026 (72 passed in 1.47s).
 - HTTP endpoint testing with TestClient (status codes and JSON responses)
 - Automatic fixture for customer and account data isolation before and after each test
 - Validation of duplicate IDs, missing customers and accounts, invalid email requests and missing required fields
+- Financial endpoint integration tests covering successful operations, rounding, rejected operations and unchanged balances after rejection
 
 ### Running Automated Tests
 
@@ -362,7 +370,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current coverage results:
+Current aggregate coverage and estimated module breakdown:
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -376,10 +384,10 @@ Current coverage results:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| api/ (combined) | 60* | 0* | 100%* |
-| **Total** | **272** | **91** | **67%** |
+| api/ (combined) | 86* | 0* | 100%* |
+| **Total** | **298** | **91** | **69%** |
 
-* API coverage is inferred from the previous module counts and the new aggregate report (272 statements, 91 missing); the full current per-module report was not supplied.
+* API coverage is inferred from the previous module counts and the new aggregate report (298 statements, 91 missing); the full current per-module report was not supplied. Other module figures are carried forward from the previous report.
 
 The command-line interface is not yet covered by automated tests.
 
@@ -399,7 +407,8 @@ Full statement coverage does not guarantee the absence of defects or complete co
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
 - Additional business-layer financial validation required
 - No automated command-line interface testing
-- REST API limited to welcome, health, customer and account registration and lookup; no financial operation endpoints yet
+- REST API supports deposits, withdrawals and balance consultation, but not transaction statement retrieval or transfers
+- Generic financial rejection messages because domain methods return boolean results
 - Customer email exposed by the API without authentication; not suitable for real customer data
 - In-memory customer and account storage has no concurrency guarantees
 - No automated CI/CD pipeline
@@ -439,7 +448,8 @@ This project is an educational banking simulation and is not intended for produc
 - [x] REST API foundation with FastAPI (DBP-019)
 - [x] Customer REST API and validation (DBP-020)
 - [x] Bank account REST API and validation (DBP-021)
-- [ ] Banking operations exposed through REST API
+- [x] Deposits, withdrawals and balance consultation through REST API (DBP-022)
+- [ ] Transaction statement REST API
 - [ ] PostgreSQL integration
 - [ ] SQLAlchemy ORM
 - [ ] Database migrations
@@ -518,9 +528,9 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 - Versão: 0.3.0-dev
 - Status: Pré-release v0.2.0 publicada; v0.3.0 em desenvolvimento
-- Etapa atual: API REST de contas bancárias (DBP-021)
-- Testes automatizados: 72 aprovados
-- Cobertura geral de instruções: 67%
+- Etapa atual: API REST de operações financeiras (DBP-022)
+- Testes automatizados: 82 aprovados
+- Cobertura geral de instruções: 69%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
 As métricas atuais descrevem a branch de desenvolvimento; as releases publicadas mantêm seus indicadores históricos.
@@ -570,6 +580,9 @@ Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objeto
 - Cadastro e consulta de contas bancárias pela API REST
 - Schemas de contas para entrada e saída, com saldo Decimal serializado como string
 - Validação de contas duplicadas e existência de clientes
+- Depósitos, saques e consulta de saldo pela API REST
+- Schema de transações com Decimal e reutilização das regras financeiras de BankAccount
+- Tratamento de erros HTTP para operações rejeitadas (400), contas inexistentes (404) e requisições inválidas (422)
 - Documentação interativa OpenAPI (Swagger UI)
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
@@ -744,8 +757,11 @@ Servidor local: http://127.0.0.1:8000. Documentação interativa: http://127.0.0
 | GET | `/customers/{customer_id}` | 200, 404 | Consultar cliente ou informar ausência |
 | POST | `/accounts` | 201, 404, 409, 422 | Cadastrar conta; cliente inexistente, conta duplicada ou requisição inválida |
 | GET | `/accounts/{account_id}` | 200, 404 | Consultar conta e saldo ou informar ausência |
+| POST | `/accounts/{account_id}/deposit` | 200, 400, 404, 422 | Depositar e retornar a conta atualizada |
+| POST | `/accounts/{account_id}/withdraw` | 200, 400, 404, 422 | Sacar e retornar a conta atualizada |
+| GET | `/accounts/{account_id}/balance` | 200, 404 | Consultar conta e saldo atual |
 
-O endpoint de saúde confirma apenas que a aplicação responde. Os endpoints de clientes reutilizam `create_customer()` e `find_customer()`. Ambos os schemas contêm `customer_id`, `name` e `email`. Os endpoints de contas reutilizam `create_account()`, `find_account()`, `account_exists()` e `customer_exists()`. `AccountRequest` contém `account_id` e `customer_id`; `AccountResponse` inclui também `balance`, serializado como string (inicialmente `"0.00"`). Os dados de clientes e contas ficam em memória, separados da CLI. Operações financeiras ainda não estão expostas. As respostas de erro 404 e 409 não estão declaradas explicitamente no OpenAPI.
+O endpoint de saúde confirma apenas que a aplicação responde. Os endpoints de clientes reutilizam `create_customer()` e `find_customer()`. Ambos os schemas contêm `customer_id`, `name` e `email`. Os endpoints de contas reutilizam `create_account()`, `find_account()`, `account_exists()` e `customer_exists()`. `AccountRequest` contém `account_id` e `customer_id`; `AccountResponse` inclui também `balance`, serializado como string (inicialmente `"0.00"`). Os dados de clientes e contas ficam em memória, separados da CLI. Os endpoints financeiros localizam a conta e delegam depósitos e saques a `BankAccount`. `TransactionRequest` recebe `amount: Decimal`; envie valores monetários como strings, por exemplo `{"amount": "150.125"}`. Um depósito bem-sucedido em uma conta sem saldo retorna `AccountResponse` com saldo `"150.13"`. Operações rejeitadas retornam erros genéricos (400); contas inexistentes retornam 404 e corpos de requisição inválidos retornam 422. O endpoint de saldo também retorna `AccountResponse`. As respostas de erro 400, 404 e 409 não estão declaradas explicitamente no OpenAPI.
 
 ### Menu da Aplicação
 
@@ -776,7 +792,8 @@ A aplicação passou por testes manuais de integração e regressão para valida
 | Fundamentos da API REST (rota principal e saúde) | 2 | 2 |
 | API REST de clientes (DBP-020) | 5 | 5 |
 | API REST de contas (DBP-021, incluindo cadastro inicial do cliente) | 7 | 7 |
-| **Total** | **74** | **74** |
+| API REST de operações financeiras (DBP-022) | 10 | 10 |
+| **Total** | **84** | **84** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
@@ -784,7 +801,7 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 72 testes automatizados implementados utilizando Pytest.
+O projeto possui 82 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -796,12 +813,12 @@ O projeto possui 72 testes automatizados implementados utilizando Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| API REST | 13 | 13 | 100%* |
-| **Total** | **72** | **72** | **67%** |
+| API REST | 23 | 23 | 100%* |
+| **Total** | **82** | **82** | **69%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 18/12/2026 (72 testes aprovados em 1,47 s).
+Última validação de regressão: 20/12/2026 (82 testes aprovados em 1,92 s).
 
 ### Técnicas de Teste
 
@@ -823,6 +840,7 @@ Taxa de aprovação dos testes automatizados: 100%.
 - Testes de endpoints HTTP com TestClient (códigos de status e respostas JSON)
 - Fixture automática para isolamento dos dados de clientes e contas antes e depois de cada teste
 - Validação de IDs duplicados, clientes e contas inexistentes, e-mail inválido e campos obrigatórios ausentes
+- Testes de integração dos endpoints financeiros, incluindo sucesso, arredondamento, rejeições e preservação do saldo após rejeição
 
 ### Executando os Testes Automatizados
 
@@ -858,7 +876,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Resultados atuais de cobertura:
+Cobertura consolidada atual e distribuição estimada por módulo:
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -872,10 +890,10 @@ Resultados atuais de cobertura:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| api/ (consolidado) | 60* | 0* | 100%* |
-| **Total** | **272** | **91** | **67%** |
+| api/ (consolidado) | 86* | 0* | 100%* |
+| **Total** | **298** | **91** | **69%** |
 
-* A cobertura da API foi inferida a partir dos números anteriores por módulo e do novo relatório consolidado (272 instruções, 91 não cobertas); o relatório atual completo por módulo não foi fornecido.
+* A cobertura da API foi inferida a partir dos números anteriores por módulo e do novo relatório consolidado (298 instruções, 91 não cobertas); o relatório atual completo por módulo não foi fornecido. Os demais valores por módulo foram mantidos do relatório anterior.
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -895,7 +913,8 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
 - Necessidade de validações financeiras adicionais na camada de negócio
 - Ausência de testes automatizados da interface CLI
-- API REST limitada a boas-vindas, saúde, cadastro e consulta de clientes e contas; sem endpoints de operações financeiras
+- API REST oferece depósitos, saques e consulta de saldo, mas ainda não oferece consulta de extrato ou transferências
+- Mensagens genéricas de rejeição financeira, pois os métodos de domínio retornam valores booleanos
 - E-mail de clientes exposto pela API sem autenticação; inadequado para dados reais
 - Armazenamento de clientes e contas em memória sem garantias de concorrência
 - Ausência de pipeline automatizado de CI/CD
@@ -935,7 +954,8 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Fundamentos da API REST com FastAPI (DBP-019)
 - [x] API REST de clientes e validação (DBP-020)
 - [x] API REST de contas bancárias e validação (DBP-021)
-- [ ] Exposição das operações bancárias pela API REST
+- [x] Depósitos, saques e consulta de saldo pela API REST (DBP-022)
+- [ ] API REST de extrato bancário
 - [ ] Integração com PostgreSQL
 - [ ] ORM com SQLAlchemy
 - [ ] Migrações de banco de dados

@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from app.api.schemas import CustomerRequest, CustomerResponse, AccountRequest, AccountResponse
+from app.api.schemas import CustomerRequest, CustomerResponse, AccountRequest, AccountResponse, TransactionRequest
 from app.customers import create_customer, find_customer, customer_exists
 from app.models.customer import Customer
 from app.models.bank_account import BankAccount
@@ -70,12 +70,59 @@ def register_account(account: AccountRequest):
     return find_account(accounts, account.account_id)
 
 
-
 @app.get("/accounts/{account_id}", response_model=AccountResponse, status_code=200)
 def get_account(account_id: str):
     """Retrieve a bank accounts by its identifier"""
     account = find_account(accounts, account_id)
     if account is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Account not found"
+        )
+    return account
+
+
+@app.post("/accounts/{account_id}/deposit",response_model=AccountResponse, status_code=200)
+def deposit_account(account_id: str, transaction: TransactionRequest) -> BankAccount:
+    """Process a deposit into an existing bank account."""
+    account = find_account(accounts, account_id)
+    if not account:
+        raise HTTPException(
+            status_code=404,
+            detail="Account not found"
+        )
+    deposited = account.deposit(transaction.amount)
+    if not deposited:
+        raise HTTPException(
+            status_code=400,
+            detail="Deposit rejected"
+        )
+    return account
+
+
+@app.post("/accounts/{account_id}/withdraw", response_model=AccountResponse, status_code=200)
+def withdraw_account(account_id: str, transaction: TransactionRequest) -> BankAccount:
+    """Process a withdrawal from an existing bank account."""
+    account = find_account(accounts, account_id)
+    if not account:
+        raise HTTPException(
+            status_code=404,
+            detail="Account not found"
+        )
+    withdraw = account.withdraw(transaction.amount)
+    if not withdraw:
+        raise HTTPException(
+            status_code=400,
+            detail="Withdrawal rejected"
+        )
+    return account
+
+
+@app.get("/accounts/{account_id}/balance", response_model=AccountResponse, status_code=200)
+def get_account_balance(account_id: str) -> BankAccount:
+    """Retrieve the current balance of an existing bank account."""
+    account = find_account(accounts, account_id)
+    if not account:
         raise HTTPException(
             status_code=404,
             detail="Account not found"

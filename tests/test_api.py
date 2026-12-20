@@ -170,3 +170,161 @@ def test_register_account_missing_customer_id() -> None:
     assert len(accounts) == 0
 
 
+def test_deposit_account() -> None:
+    """Verify that a deposit successfully updates the account balance."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    response = client.post("/accounts/A001/deposit", json={"amount": "500.00"})
+    assert response.status_code == 200
+    assert response.json() == {"account_id": "A001", "customer_id": "C001", "balance": "500.00"}
+
+
+def test_withdraw_account() -> None:
+    """Verify that a withdrawal successfully updates the account balance."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    client.post("/accounts/A001/deposit", json={"amount": "500.00"})
+    response = client.post("/accounts/A001/withdraw", json={"amount": "200.00"})
+    assert response.status_code == 200
+    assert response.json() == {"account_id": "A001", "customer_id": "C001", "balance": "300.00"}
+
+
+def test_withdraw_insufficient_balance() -> None:
+    """Verify that withdrawals exceeding the available balance are rejected."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    client.post("/accounts/A001/deposit", json={"amount": "500.00"})
+    response = client.post("/accounts/A001/withdraw", json={"amount": "600.00"})
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Withdrawal rejected"}
+    balance_response = client.get("/accounts/A001/balance")
+    assert balance_response.status_code == 200
+    assert balance_response.json()["balance"] == "500.00"
+
+
+def test_deposit_negative_amount() -> None:
+    """Verify that deposits with negative amounts are rejected."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    response = client.post("/accounts/A001/deposit", json={"amount": "-50.00"})
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Deposit rejected"}
+    balance_response = client.get("/accounts/A001/balance")
+    assert balance_response.status_code == 200
+    assert balance_response.json()["balance"] == "0.00"
+
+
+def test_deposit_amount_rounding() -> None:
+    """Verify that deposit amounts are rounded to two decimal places."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    response = client.post("/accounts/A001/deposit", json={"amount": "150.125"})
+    assert response.status_code == 200
+    assert response.json() == {"account_id": "A001", "customer_id": "C001", "balance": "150.13"}
+
+
+def test_deposit_account_not_found() -> None:
+    """Verify that deposits into nonexistent accounts are rejected."""
+    response = client.post("/accounts/A999/deposit", json={"amount": "100.00"})
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Account not found"}
+
+
+def test_withdraw_account_not_found() -> None:
+    """Verify that withdrawals from nonexistent accounts are rejected."""
+    response = client.post("/accounts/A999/withdraw", json={"amount": "100.00"})
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Account not found"}
+
+
+def test_deposit_missing_amount() -> None:
+    """Verify that deposit requests without an amount are rejected."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    response = client.post("/accounts/A001/deposit", json={})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "missing"
+    balance_response = client.get("/accounts/A001/balance")
+    assert balance_response.status_code == 200
+    assert balance_response.json()["balance"] == "0.00"
+
+
+def test_get_account_balance() -> None:
+    """Verify that the current account balance is successfully retrieved."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    client.post("/accounts/A001/deposit", json={"amount": "500.00"})
+    client.post("/accounts/A001/withdraw", json={"amount": "200.00"})
+    balance_response = client.get("/accounts/A001/balance")
+    assert balance_response.status_code == 200
+    assert balance_response.json() == {"account_id": "A001", "customer_id": "C001", "balance": "300.00"}
+
+
+def test_get_account_balance_not_found() -> None:
+    """Verify that balance requests for nonexistent accounts are rejected."""
+    balance_response = client.get("/accounts/A999/balance")
+    assert balance_response.status_code == 404
+    assert balance_response.json() == {"detail": "Account not found"}
