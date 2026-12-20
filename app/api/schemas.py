@@ -23,3 +23,7 @@ class AccountResponse(BaseModel):
     account_id: str
     customer_id: str
     balance: Decimal
+
+class TransactionRequest(BaseModel):
+    """Represent a financial transaction request."""
+    amount: Decimal
