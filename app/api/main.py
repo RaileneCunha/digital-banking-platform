@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from app.api.schemas import CustomerRequest, CustomerResponse, AccountRequest, AccountResponse, TransactionRequest
+from app.api.schemas import CustomerRequest, CustomerResponse, AccountRequest, AccountResponse, TransactionRequest, StatementResponse
 from app.customers import create_customer, find_customer, customer_exists
 from app.models.customer import Customer
 from app.models.bank_account import BankAccount
@@ -129,3 +129,16 @@ def get_account_balance(account_id: str) -> BankAccount:
         )
     return account
 
+
+@app.get("/accounts/{account_id}/statement", response_model=StatementResponse, status_code=200)
+def get_account_statement(account_id: str) -> dict:
+    """Retrieve the transaction statement of an existing bank account."""
+    account = find_account(accounts, account_id)
+    if not account:
+        raise HTTPException(
+            status_code=404,
+            detail="Account not found"
+        )
+    return {"account_id": account.account_id,
+            "balance": account.balance,
+            "transactions": account.history }
