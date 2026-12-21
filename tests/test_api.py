@@ -328,3 +328,51 @@ def test_get_account_balance_not_found() -> None:
     balance_response = client.get("/accounts/A999/balance")
     assert balance_response.status_code == 404
     assert balance_response.json() == {"detail": "Account not found"}
+
+
+def test_get_account_statement() -> None:
+    """Verify that an account statement returns its transaction history."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    client.post("/accounts/A001/deposit", json={"amount": "500.00"})
+    client.post("/accounts/A001/withdraw", json={"amount": "200.00"})
+    response = client.get("/accounts/A001/statement")
+    assert response.status_code == 200
+    assert response.json() == {"account_id": "A001",
+                               "balance": "300.00",
+                               "transactions": [{"type": "deposit", "amount": "500.00"},
+                                                 {"type": "withdrawal", "amount": "200.00"}] }
+
+
+def test_get_account_statement_empty() -> None:
+    """Verify that an account without transactions returns an empty statement."""
+    customer_data = {
+        "customer_id": "C001",
+        "name": "Railene",
+        "email": "railene@email.com"
+    }
+    client.post("/customers", json=customer_data)
+    account_data = {
+        "account_id" : "A001",
+        "customer_id": "C001",
+    }
+    client.post("/accounts", json=account_data)
+    response = client.get("/accounts/A001/statement")
+    assert response.status_code == 200
+    assert response.json() == {"account_id": "A001", "balance": "0.00", "transactions": []}
+
+
+def test_get_account_statement_not_found() -> None:
+    """Verify that requesting a statement for a nonexistent account returns 404."""
+    response = client.get("/accounts/A999/statement")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Account not found"}

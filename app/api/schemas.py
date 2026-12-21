@@ -27,3 +27,14 @@ class AccountResponse(BaseModel):
 class TransactionRequest(BaseModel):
     """Represent a financial transaction request."""
     amount: Decimal
+
+class TransactionResponse(BaseModel):
+    """Represent a financial transaction response."""
+    type: str
+    amount: Decimal
+
+class StatementResponse(BaseModel):
+    """Represent a bank account statement with its transaction history."""
+    account_id: str
+    balance: Decimal
+    transactions: list[TransactionResponse]
