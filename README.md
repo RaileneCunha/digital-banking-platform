@@ -1,10 +1,10 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-88%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-72%25-yellow)
+![Pytest](https://img.shields.io/badge/Tests-95%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-75%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.3.0-blue)
-![Status](https://img.shields.io/badge/Status-Pre--release-orange)
+![Status](https://img.shields.io/badge/Status-In--development-orange)
 
 [English](#english) | [Português](#português)
 
@@ -20,14 +20,14 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 ### Project Status
 
-- Version: 0.3.0
-- Status: Pre-release v0.3.0 (REST API & Database Connection)
-- Current milestone: PostgreSQL connection and session management
-- Automated tests: 88 passed
-- Overall statement coverage: 72%
+- Latest published version: 0.3.0
+- Status: In development — initial ORM models
+- Current milestone: SQLAlchemy declarative mappings
+- Automated tests: 95 passed
+- Overall statement coverage: 75%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
-Current metrics describe v0.3.0; earlier releases retain their historical metrics.
+Current metrics describe the development code; published releases retain their historical metrics.
 
 ### Release History
 
@@ -35,7 +35,7 @@ Current metrics describe v0.3.0; earlier releases retain their historical metric
 |---|---|---:|---:|---|
 | v0.1.0 | Initial Release | 54 | 51% | Published pre-release |
 | v0.2.0 | Object-Oriented Banking | 59 | 57% | Published pre-release |
-| v0.3.0 | REST API & Database Connection | 88 | 72% | Pre-release |
+| v0.3.0 | REST API & Database Connection | 88 | 72% | Published pre-release |
 
 Key changes in v0.2.0: object-oriented customer and account models, read-only balance, encapsulated transaction history, Decimal monetary calculations, and transaction history composition and delegation.
 
@@ -84,6 +84,8 @@ Key changes in v0.3.0: FastAPI REST endpoints for customers, accounts and financ
 - Interactive OpenAPI documentation (Swagger UI)
 - PostgreSQL connection infrastructure using SQLAlchemy and Psycopg
 - Environment-based database configuration and automatic session cleanup
+- Shared SQLAlchemy declarative base and initial CustomerORM, BankAccountORM and TransactionORM mappings
+- ORM metadata and instance tests without a running database
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
 
@@ -97,7 +99,7 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 | FastAPI 0.168.1 | REST API framework |
 | Uvicorn | ASGI server |
 | PostgreSQL | Relational database; connection infrastructure |
-| SQLAlchemy 2.1.10 | Database engine and session management |
+| SQLAlchemy 2.1.10 | Database engine, session management and ORM mapping |
 | Psycopg 3.3.10 | PostgreSQL driver |
 | Alembic 1.20.1 | Migration tooling (installed; migrations pending) |
 | python-dotenv | Local environment variable loading |
@@ -132,6 +134,7 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 - Monkeypatch
 - Mocking and environment-based configuration
 - Database session lifecycle management
+- Separation of domain models and ORM mappings
 - Code coverage analysis
 - Code review
 - Feature branches
@@ -153,7 +156,13 @@ digital-banking-platform/
 │   ├── customers.py
 │   ├── database/
 │   │   ├── __init__.py
-│   │   └── connection.py
+│   │   ├── base.py
+│   │   ├── connection.py
+│   │   └── models/
+│   │       ├── __init__.py
+│   │       ├── bank_account.py
+│   │       ├── customer.py
+│   │       └── transaction.py
 │   ├── main.py
 │   ├── validators.py
 │   └── models/
@@ -169,6 +178,7 @@ digital-banking-platform/
 │   ├── test_customer_model.py
 │   ├── test_customers.py
 │   ├── test_database_connection.py
+│   ├── test_orm_models.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
 ├── docs/
@@ -198,6 +208,8 @@ digital-banking-platform/
 | api/main.py | FastAPI application, HTTP endpoints and in-memory customer and account storage |
 | api/schemas.py | Pydantic request and response contracts |
 | database/connection.py | Environment configuration, SQLAlchemy engine, session factory and session cleanup |
+| database/base.py | Shared declarative base and metadata |
+| database/models/ | Initial ORM mappings for customers, accounts and transactions |
 | .env.example | Database configuration template without real credentials |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
@@ -219,7 +231,7 @@ Navigate to the project directory:
 cd digital-banking-platform
 ```
 
-To reproduce this version after publication, check out its tag (or switch to `develop` for ongoing development):
+To reproduce the latest published version, check out its tag (or switch to `develop` for ongoing development):
 
 ```bash
 git switch --detach v0.3.0
@@ -271,7 +283,7 @@ Validate connectivity with a read-only query:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Expected result: `1`. The CLI and REST API still store banking data in memory; ORM models and migrations are pending. Unit tests use fictitious environment variables and do not require a running database.
+Expected result: `1`. The CLI and REST API still store banking data in memory; initial ORM models exist, but relationships, migrations and persistence are pending. Unit tests use fictitious environment variables and do not require a running database.
 
 ### Running the REST API
 
@@ -338,7 +350,7 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 88 automated tests implemented using Pytest.
+The project includes 95 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -352,11 +364,12 @@ The project includes 88 automated tests implemented using Pytest.
 | Main | 0 | 0 | 0% |
 | REST API | 26 | 26 | 100% |
 | Database connection | 3 | 3 | 100% |
-| **Total** | **88** | **88** | **72%** |
+| ORM models | 7 | 7 | Not individually reported |
+| **Total** | **95** | **95** | **75%** |
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 23, 2026 (88 passed in 11.46s, with local .env loading disabled).
+Last regression validation: December 24, 2026 (95 passed in 5.67s, with local .env loading disabled).
 
 ### Testing Techniques
 
@@ -382,6 +395,7 @@ Last regression validation: December 23, 2026 (88 passed in 11.46s, with local .
 
 - Statement endpoint tests covering ordered transaction history, empty statements and missing accounts
 - Database engine and session factory validation, environment isolation with monkeypatch and session cleanup verification with mocks
+- ORM metadata, column constraints and instance attribute validation
 
 ### Running Automated Tests
 
@@ -423,7 +437,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current aggregate coverage and module breakdown from the previous detailed report (December 22, 2026):
+Current aggregate coverage (December 24, 2026); existing module breakdown retained from December 22, 2026. New modules are grouped by the difference between aggregate totals; individual figures are not available:
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -442,7 +456,8 @@ Current aggregate coverage and module breakdown from the previous detailed repor
 | api/schemas.py | 26 | 0 | 100% |
 | database/__init__.py | 0 | 0 | 100% |
 | database/connection.py | 18 | 0 | 100% |
-| **Total** | **329** | **91** | **72%** |
+| New ORM modules (aggregate difference) | 28 | 0 | 100% |
+| **Total** | **357** | **91** | **75%** |
 
 The command-line interface is not yet covered by automated tests.
 
@@ -457,7 +472,8 @@ Full statement coverage does not guarantee the absence of defects or complete co
 ### Current Limitations
 
 - In-memory data storage
-- Database connectivity implemented; banking data persistence, ORM models and migrations are pending
+- Database connectivity and initial ORM mappings implemented; relationships, migrations and banking data persistence are pending
+- Initial customer ORM mapping does not yet include the domain email field
 - No authentication or authorization
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
 - Additional business-layer financial validation required
@@ -493,7 +509,7 @@ This project is an educational banking simulation and is not intended for produc
 - [ ] Automated CLI testing
 - [x] Initial pre-release (v0.1.0)
 - [x] Publish second pre-release (v0.2.0)
-- [x] Prepare third pre-release (v0.3.0)
+- [x] Publish third pre-release (v0.3.0)
 - [ ] First stable release
 - [x] Object-oriented programming
 - [x] Bank account balance encapsulation
@@ -508,7 +524,8 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Transaction statement REST API (DBP-023)
 - [x] PostgreSQL connection and session management
 - [ ] PostgreSQL integration with banking operations
-- [ ] SQLAlchemy ORM
+- [x] Initial SQLAlchemy ORM mappings and unit tests
+- [ ] ORM relationships and foreign keys
 - [ ] Database migrations
 - [ ] Authentication and authorization
 - [ ] Clean Architecture
@@ -583,14 +600,14 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 ### Status do Projeto
 
-- Versão: 0.3.0
-- Status: Pré-release v0.3.0 (API REST e conexão com banco de dados)
-- Etapa atual: conexão PostgreSQL e gerenciamento de sessões
-- Testes automatizados: 88 aprovados
-- Cobertura geral de instruções: 72%
+- Última versão publicada: 0.3.0
+- Status: Em desenvolvimento — modelos ORM iniciais
+- Etapa atual: mapeamentos declarativos com SQLAlchemy
+- Testes automatizados: 95 aprovados
+- Cobertura geral de instruções: 75%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
-As métricas atuais descrevem a v0.3.0; as releases anteriores mantêm seus indicadores históricos.
+As métricas atuais descrevem o código em desenvolvimento; as releases publicadas mantêm seus indicadores históricos.
 
 ### Histórico de Releases
 
@@ -598,7 +615,7 @@ As métricas atuais descrevem a v0.3.0; as releases anteriores mantêm seus indi
 |---|---|---:|---:|---|
 | v0.1.0 | Versão inicial | 54 | 51% | Pré-release publicada |
 | v0.2.0 | Arquitetura bancária orientada a objetos | 59 | 57% | Pré-release publicada |
-| v0.3.0 | API REST e conexão com banco de dados | 88 | 72% | Pré-release |
+| v0.3.0 | API REST e conexão com banco de dados | 88 | 72% | Pré-release publicada |
 
 Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objetos, saldo somente para leitura, histórico encapsulado, cálculos monetários com Decimal e composição e delegação do histórico de transações.
 
@@ -647,6 +664,8 @@ Principais mudanças da v0.3.0: endpoints REST com FastAPI para clientes, contas
 - Documentação interativa OpenAPI (Swagger UI)
 - Infraestrutura de conexão PostgreSQL com SQLAlchemy e Psycopg
 - Configuração por variáveis de ambiente e fechamento automático de sessões
+- Base declarativa compartilhada do SQLAlchemy e mapeamentos iniciais CustomerORM, BankAccountORM e TransactionORM
+- Testes de metadados e instâncias ORM sem banco em execução
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
 
@@ -660,7 +679,7 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 | FastAPI 0.168.1 | Framework de API REST |
 | Uvicorn | Servidor ASGI |
 | PostgreSQL | Banco relacional; infraestrutura de conexão |
-| SQLAlchemy 2.1.10 | Engine e gerenciamento de sessões |
+| SQLAlchemy 2.1.10 | Engine, gerenciamento de sessões e mapeamento ORM |
 | Psycopg 3.3.10 | Driver PostgreSQL |
 | Alembic 1.20.1 | Ferramenta de migrações (instalada; migrações pendentes) |
 | python-dotenv | Carregamento de variáveis de ambiente locais |
@@ -695,6 +714,7 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 - Monkeypatch
 - Mocks e configuração por variáveis de ambiente
 - Gerenciamento do ciclo de vida das sessões
+- Separação entre modelos de domínio e mapeamentos ORM
 - Análise de cobertura de código
 - Revisão de código
 - Branches de funcionalidades
@@ -716,7 +736,13 @@ digital-banking-platform/
 │   ├── customers.py
 │   ├── database/
 │   │   ├── __init__.py
-│   │   └── connection.py
+│   │   ├── base.py
+│   │   ├── connection.py
+│   │   └── models/
+│   │       ├── __init__.py
+│   │       ├── bank_account.py
+│   │       ├── customer.py
+│   │       └── transaction.py
 │   ├── main.py
 │   ├── validators.py
 │   └── models/
@@ -732,6 +758,7 @@ digital-banking-platform/
 │   ├── test_customer_model.py
 │   ├── test_customers.py
 │   ├── test_database_connection.py
+│   ├── test_orm_models.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
 ├── docs/
@@ -761,6 +788,8 @@ digital-banking-platform/
 | api/main.py | Aplicação FastAPI, endpoints HTTP e armazenamento de clientes e contas em memória |
 | api/schemas.py | Contratos Pydantic de entrada e saída |
 | database/connection.py | Configuração de ambiente, engine SQLAlchemy, fábrica de sessões e fechamento de sessões |
+| database/base.py | Base declarativa e metadados compartilhados |
+| database/models/ | Mapeamentos ORM iniciais de clientes, contas e transações |
 | .env.example | Modelo de configuração sem credenciais reais |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
@@ -782,7 +811,7 @@ Acesse o diretório do projeto:
 cd digital-banking-platform
 ```
 
-Para reproduzir esta versão após a publicação, acesse sua tag (ou utilize `develop` para acompanhar o desenvolvimento):
+Para reproduzir a última versão publicada, acesse sua tag (ou utilize `develop` para acompanhar o desenvolvimento):
 
 ```bash
 git switch --detach v0.3.0
@@ -834,7 +863,7 @@ Valide a conexão com uma consulta somente de leitura:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Resultado esperado: `1`. A CLI e a API REST ainda armazenam dados bancários em memória; modelos ORM e migrações estão pendentes. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
+Resultado esperado: `1`. A CLI e a API REST ainda armazenam dados bancários em memória; os modelos ORM iniciais existem, mas relacionamentos, migrações e persistência estão pendentes. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
 
 ### Executando a API REST
 
@@ -901,7 +930,7 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 88 testes automatizados implementados utilizando Pytest.
+O projeto possui 95 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -915,11 +944,12 @@ O projeto possui 88 testes automatizados implementados utilizando Pytest.
 | Main | 0 | 0 | 0% |
 | API REST | 26 | 26 | 100% |
 | Conexão com banco de dados | 3 | 3 | 100% |
-| **Total** | **88** | **88** | **72%** |
+| Modelos ORM | 7 | 7 | Não detalhada no relatório recebido |
+| **Total** | **95** | **95** | **75%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 23/12/2026 (88 testes aprovados em 11,46 s, com carregamento do .env local desabilitado).
+Última validação de regressão: 24/12/2026 (95 testes aprovados em 5,67 s, com carregamento do .env local desabilitado).
 
 ### Técnicas de Teste
 
@@ -945,6 +975,7 @@ Taxa de aprovação dos testes automatizados: 100%.
 
 - Testes do endpoint de extrato com histórico ordenado, extrato vazio e conta inexistente
 - Validação da engine e fábrica de sessões, isolamento de ambiente com monkeypatch e verificação do fechamento da sessão com mocks
+- Validação de metadados ORM, restrições de colunas e atributos de instâncias
 
 ### Executando os Testes Automatizados
 
@@ -986,7 +1017,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Cobertura consolidada atual e distribuição por módulo do relatório detalhado anterior (22/12/2026):
+Cobertura consolidada atual (24/12/2026); distribuição dos módulos existentes mantida do relatório de 22/12/2026. Novos módulos agrupados pela diferença entre totais; valores individuais não disponíveis:
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -1005,7 +1036,8 @@ Cobertura consolidada atual e distribuição por módulo do relatório detalhado
 | api/schemas.py | 26 | 0 | 100% |
 | database/__init__.py | 0 | 0 | 100% |
 | database/connection.py | 18 | 0 | 100% |
-| **Total** | **329** | **91** | **72%** |
+| Novos módulos ORM (diferença consolidada) | 28 | 0 | 100% |
+| **Total** | **357** | **91** | **75%** |
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -1020,7 +1052,8 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 ### Limitações Atuais
 
 - Armazenamento de dados em memória
-- Conectividade com banco implementada; persistência bancária, modelos ORM e migrações pendentes
+- Conectividade e mapeamentos ORM iniciais implementados; relacionamentos, migrações e persistência bancária pendentes
+- Mapeamento ORM inicial de clientes ainda não inclui o campo de e-mail do domínio
 - Ausência de autenticação e autorização
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
 - Necessidade de validações financeiras adicionais na camada de negócio
@@ -1056,7 +1089,7 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [ ] Testes automatizados da interface CLI
 - [x] Pré-release inicial (v0.1.0)
 - [x] Publicar segunda pré-release (v0.2.0)
-- [x] Preparar terceira pré-release (v0.3.0)
+- [x] Publicar terceira pré-release (v0.3.0)
 - [ ] Primeira versão estável
 - [x] Programação orientada a objetos
 - [x] Encapsulamento do saldo bancário
@@ -1071,7 +1104,8 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] API REST de extrato bancário (DBP-023)
 - [x] Conexão PostgreSQL e gerenciamento de sessões
 - [ ] Integração das operações bancárias com PostgreSQL
-- [ ] ORM com SQLAlchemy
+- [x] Mapeamentos ORM iniciais com SQLAlchemy e testes unitários
+- [ ] Relacionamentos ORM e chaves estrangeiras
 - [ ] Migrações de banco de dados
 - [ ] Autenticação e autorização
 - [ ] Clean Architecture
