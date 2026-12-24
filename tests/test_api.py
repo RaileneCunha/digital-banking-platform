@@ -26,7 +26,7 @@ def test_read_root() -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert response.json() == {"message": "Welcome to Digital Banking Platform!",
-                               "version": "0.3.0-dev"}
+                               "version": "0.3.0"}
 
 
 def test_register_customer() -> None:

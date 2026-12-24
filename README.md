@@ -3,8 +3,8 @@
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Pytest](https://img.shields.io/badge/Tests-88%20Passed-brightgreen)
 ![Coverage](https://img.shields.io/badge/Coverage-72%25-yellow)
-![Version](https://img.shields.io/badge/Version-0.3.0--dev-blue)
-![Status](https://img.shields.io/badge/Status-In%20development-orange)
+![Version](https://img.shields.io/badge/Version-0.3.0-blue)
+![Status](https://img.shields.io/badge/Status-Pre--release-orange)
 
 [English](#english) | [Português](#português)
 
@@ -20,14 +20,14 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 ### Project Status
 
-- Version: 0.3.0-dev
-- Status: Published pre-release v0.2.0; v0.3.0 in development
+- Version: 0.3.0
+- Status: Pre-release v0.3.0 (REST API & Database Connection)
 - Current milestone: PostgreSQL connection and session management
 - Automated tests: 88 passed
 - Overall statement coverage: 72%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
-Current metrics describe the development branch; published releases retain their historical metrics.
+Current metrics describe v0.3.0; earlier releases retain their historical metrics.
 
 ### Release History
 
@@ -35,8 +35,11 @@ Current metrics describe the development branch; published releases retain their
 |---|---|---:|---:|---|
 | v0.1.0 | Initial Release | 54 | 51% | Published pre-release |
 | v0.2.0 | Object-Oriented Banking | 59 | 57% | Published pre-release |
+| v0.3.0 | REST API & Database Connection | 88 | 72% | Pre-release |
 
 Key changes in v0.2.0: object-oriented customer and account models, read-only balance, encapsulated transaction history, Decimal monetary calculations, and transaction history composition and delegation.
+
+Key changes in v0.3.0: FastAPI REST endpoints for customers, accounts and financial operations, Pydantic schemas, OpenAPI documentation, PostgreSQL connection infrastructure and SQLAlchemy session management. Banking data remains in memory.
 
 ### Features
 
@@ -216,10 +219,10 @@ Navigate to the project directory:
 cd digital-banking-platform
 ```
 
-Switch to the development branch:
+To reproduce this version after publication, check out its tag (or switch to `develop` for ongoing development):
 
 ```bash
-git switch develop
+git switch --detach v0.3.0
 ```
 
 Create a virtual environment:
@@ -280,7 +283,7 @@ Local server: http://127.0.0.1:8000. Interactive documentation: http://127.0.0.1
 
 | Method | Endpoint | Expected status | Response |
 |---|---|---:|---|
-| GET | `/` | 200 | Welcome message and API version `0.3.0-dev` |
+| GET | `/` | 200 | Welcome message and API version `0.3.0` |
 | GET | `/health` | 200 | `{"status": "healthy"}` |
 | POST | `/customers` | 201, 409, 422 | Register customer; duplicate ID or invalid request |
 | GET | `/customers/{customer_id}` | 200, 404 | Retrieve customer or report missing customer |
@@ -353,7 +356,7 @@ The project includes 88 automated tests implemented using Pytest.
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 22, 2026 (88 passed in 2.40s).
+Last regression validation: December 23, 2026 (88 passed in 11.46s, with local .env loading disabled).
 
 ### Testing Techniques
 
@@ -420,7 +423,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current aggregate coverage and measured module breakdown:
+Current aggregate coverage and module breakdown from the previous detailed report (December 22, 2026):
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -490,6 +493,7 @@ This project is an educational banking simulation and is not intended for produc
 - [ ] Automated CLI testing
 - [x] Initial pre-release (v0.1.0)
 - [x] Publish second pre-release (v0.2.0)
+- [x] Prepare third pre-release (v0.3.0)
 - [ ] First stable release
 - [x] Object-oriented programming
 - [x] Bank account balance encapsulation
@@ -579,14 +583,14 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 ### Status do Projeto
 
-- Versão: 0.3.0-dev
-- Status: Pré-release v0.2.0 publicada; v0.3.0 em desenvolvimento
+- Versão: 0.3.0
+- Status: Pré-release v0.3.0 (API REST e conexão com banco de dados)
 - Etapa atual: conexão PostgreSQL e gerenciamento de sessões
 - Testes automatizados: 88 aprovados
 - Cobertura geral de instruções: 72%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
-As métricas atuais descrevem a branch de desenvolvimento; as releases publicadas mantêm seus indicadores históricos.
+As métricas atuais descrevem a v0.3.0; as releases anteriores mantêm seus indicadores históricos.
 
 ### Histórico de Releases
 
@@ -594,8 +598,11 @@ As métricas atuais descrevem a branch de desenvolvimento; as releases publicada
 |---|---|---:|---:|---|
 | v0.1.0 | Versão inicial | 54 | 51% | Pré-release publicada |
 | v0.2.0 | Arquitetura bancária orientada a objetos | 59 | 57% | Pré-release publicada |
+| v0.3.0 | API REST e conexão com banco de dados | 88 | 72% | Pré-release |
 
 Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objetos, saldo somente para leitura, histórico encapsulado, cálculos monetários com Decimal e composição e delegação do histórico de transações.
+
+Principais mudanças da v0.3.0: endpoints REST com FastAPI para clientes, contas e operações financeiras, schemas Pydantic, documentação OpenAPI, infraestrutura de conexão PostgreSQL e gerenciamento de sessões SQLAlchemy. Os dados bancários permanecem em memória.
 
 ### Funcionalidades
 
@@ -775,10 +782,10 @@ Acesse o diretório do projeto:
 cd digital-banking-platform
 ```
 
-Acesse a branch de desenvolvimento:
+Para reproduzir esta versão após a publicação, acesse sua tag (ou utilize `develop` para acompanhar o desenvolvimento):
 
 ```bash
-git switch develop
+git switch --detach v0.3.0
 ```
 
 Crie um ambiente virtual:
@@ -839,7 +846,7 @@ Servidor local: http://127.0.0.1:8000. Documentação interativa: http://127.0.0
 
 | Método | Endpoint | Status esperado | Resposta |
 |---|---|---:|---|
-| GET | `/` | 200 | Mensagem de boas-vindas e versão da API `0.3.0-dev` |
+| GET | `/` | 200 | Mensagem de boas-vindas e versão da API `0.3.0` |
 | GET | `/health` | 200 | `{"status": "healthy"}` |
 | POST | `/customers` | 201, 409, 422 | Cadastrar cliente; ID duplicado ou requisição inválida |
 | GET | `/customers/{customer_id}` | 200, 404 | Consultar cliente ou informar ausência |
@@ -912,7 +919,7 @@ O projeto possui 88 testes automatizados implementados utilizando Pytest.
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 22/12/2026 (88 testes aprovados em 2,40 s).
+Última validação de regressão: 23/12/2026 (88 testes aprovados em 11,46 s, com carregamento do .env local desabilitado).
 
 ### Técnicas de Teste
 
@@ -979,7 +986,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Cobertura consolidada atual e distribuição medida por módulo:
+Cobertura consolidada atual e distribuição por módulo do relatório detalhado anterior (22/12/2026):
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -1049,6 +1056,7 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [ ] Testes automatizados da interface CLI
 - [x] Pré-release inicial (v0.1.0)
 - [x] Publicar segunda pré-release (v0.2.0)
+- [x] Preparar terceira pré-release (v0.3.0)
 - [ ] Primeira versão estável
 - [x] Programação orientada a objetos
 - [x] Encapsulamento do saldo bancário
