@@ -8,7 +8,7 @@ from app.accounts import create_account, find_account, account_exists
 
 app = FastAPI(title="Digital Banking Platform",
               description="REST API for digital banking operations.",
-              version="0.3.0-dev")
+              version="0.3.0")
 
 customers: list[Customer] = []
 accounts: list[BankAccount] = []
