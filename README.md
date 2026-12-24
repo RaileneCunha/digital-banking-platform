@@ -1,9 +1,9 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-59%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-57%25-yellow)
-![Version](https://img.shields.io/badge/Version-0.2.0-blue)
+![Pytest](https://img.shields.io/badge/Tests-88%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-72%25-yellow)
+![Version](https://img.shields.io/badge/Version-0.3.0-blue)
 ![Status](https://img.shields.io/badge/Status-Pre--release-orange)
 
 [English](#english) | [Português](#português)
@@ -20,23 +20,26 @@ The project is developed incrementally, focusing on business logic, modular arch
 
 ### Project Status
 
-- Version: 0.2.0
-- Status: Pre-release (v0.2.0 prepared for publication; active development)
-- Current milestone: Object-Oriented Banking (DBP-012 to DBP-018)
-- Automated tests: 59 passed
-- Overall statement coverage: 57%
+- Version: 0.3.0
+- Status: Pre-release v0.3.0 (REST API & Database Connection)
+- Current milestone: PostgreSQL connection and session management
+- Automated tests: 88 passed
+- Overall statement coverage: 72%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
-The metrics below describe the v0.2.0 release candidate. The published v0.1.0 tag retains its historical metrics.
+Current metrics describe v0.3.0; earlier releases retain their historical metrics.
 
 ### Release History
 
 | Version | Milestone | Automated tests passed | Statement coverage | Classification |
 |---|---|---:|---:|---|
 | v0.1.0 | Initial Release | 54 | 51% | Published pre-release |
-| v0.2.0 | Object-Oriented Banking | 59 | 57% | Pre-release prepared for publication |
+| v0.2.0 | Object-Oriented Banking | 59 | 57% | Published pre-release |
+| v0.3.0 | REST API & Database Connection | 88 | 72% | Pre-release |
 
 Key changes in v0.2.0: object-oriented customer and account models, read-only balance, encapsulated transaction history, Decimal monetary calculations, and transaction history composition and delegation.
+
+Key changes in v0.3.0: FastAPI REST endpoints for customers, accounts and financial operations, Pydantic schemas, OpenAPI documentation, PostgreSQL connection infrastructure and SQLAlchemy session management. Banking data remains in memory.
 
 ### Features
 
@@ -67,6 +70,20 @@ Key changes in v0.2.0: object-oriented customer and account models, read-only ba
 - Reusable account selection logic
 - Automated unit testing
 - Statement coverage analysis
+- FastAPI REST API foundation with welcome and health endpoints
+- Customer registration and lookup through REST endpoints
+- Separate Pydantic request and response schemas with email validation
+- Reuse of customer business rules and HTTP error handling (404, 409, 422)
+- Bank account registration and lookup through REST endpoints
+- Account request and response schemas, with Decimal balance serialized as a string
+- Duplicate account and customer existence validation
+- Deposit, withdrawal and balance consultation through REST endpoints
+- Decimal transaction request schema and reuse of BankAccount financial rules
+- HTTP error handling for rejected operations (400), missing accounts (404) and invalid requests (422)
+- Transaction statement retrieval through REST with nested response schemas and Decimal amounts serialized as strings
+- Interactive OpenAPI documentation (Swagger UI)
+- PostgreSQL connection infrastructure using SQLAlchemy and Psycopg
+- Environment-based database configuration and automatic session cleanup
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
 
@@ -77,6 +94,15 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 | Technology | Purpose |
 |---|---|
 | Python 3.13 | Backend development |
+| FastAPI 0.168.1 | REST API framework |
+| Uvicorn | ASGI server |
+| PostgreSQL | Relational database; connection infrastructure |
+| SQLAlchemy 2.1.10 | Database engine and session management |
+| Psycopg 3.3.10 | PostgreSQL driver |
+| Alembic 1.20.1 | Migration tooling (installed; migrations pending) |
+| python-dotenv | Local environment variable loading |
+| Pydantic | Request and response schemas and email validation |
+| TestClient | HTTP endpoint testing |
 | Decimal (standard library) | Decimal monetary arithmetic |
 | Pytest 9.2.0 | Automated testing |
 | Pytest-cov 7.1.0 | Code coverage integration |
@@ -104,6 +130,8 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 - Test parametrization
 - Test fixtures
 - Monkeypatch
+- Mocking and environment-based configuration
+- Database session lifecycle management
 - Code coverage analysis
 - Code review
 - Feature branches
@@ -116,9 +144,16 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 digital-banking-platform/
 ├── app/
 │   ├── __init__.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   ├── main.py
+│   │   └── schemas.py
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
+│   ├── database/
+│   │   ├── __init__.py
+│   │   └── connection.py
 │   ├── main.py
 │   ├── validators.py
 │   └── models/
@@ -128,18 +163,22 @@ digital-banking-platform/
 │       └── transaction_history.py
 ├── tests/
 │   ├── test_accounts.py
+│   ├── test_api.py
 │   ├── test_bank_account_model.py
 │   ├── test_banking.py
 │   ├── test_customer_model.py
 │   ├── test_customers.py
+│   ├── test_database_connection.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
 ├── docs/
 │   ├── banking-core-tests.md
 │   ├── customer-account-management-tests.md
 │   └── automated-testing.md
+├── .env.example
 ├── .gitignore
 ├── pytest.ini
+├── requirements.txt
 ├── requirements-dev.txt
 └── README.md
 ```
@@ -156,10 +195,15 @@ digital-banking-platform/
 | models/transaction_history.py | Transaction registration and defensive copying of history |
 | validators.py | Decimal input parsing, financial validation and exception handling |
 | main.py | Command-line interface and application execution |
+| api/main.py | FastAPI application, HTTP endpoints and in-memory customer and account storage |
+| api/schemas.py | Pydantic request and response contracts |
+| database/connection.py | Environment configuration, SQLAlchemy engine, session factory and session cleanup |
+| .env.example | Database configuration template without real credentials |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
 | pytest.ini | Pytest configuration |
-| requirements-dev.txt | Development dependencies |
+| requirements.txt | Application dependencies |
+| requirements-dev.txt | Development and application dependencies |
 
 ### Getting Started
 
@@ -175,10 +219,10 @@ Navigate to the project directory:
 cd digital-banking-platform
 ```
 
-Switch to the development branch:
+To reproduce this version after publication, check out its tag (or switch to `develop` for ongoing development):
 
 ```bash
-git switch develop
+git switch --detach v0.3.0
 ```
 
 Create a virtual environment:
@@ -199,7 +243,7 @@ On Linux or macOS:
 source .venv/bin/activate
 ```
 
-Install development dependencies:
+Install development dependencies (includes application dependencies):
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -210,6 +254,49 @@ Run the application:
 ```bash
 python -m app.main
 ```
+
+### Database Configuration
+
+For database connectivity, install and start PostgreSQL, create the `digital_banking` database and a dedicated non-superuser role `banking_app` with access to the database. From the project root (Git Bash, Linux or macOS):
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your local connection settings and real password. Never commit `.env`; it is ignored by Git. The example file contains placeholders only.
+
+Validate connectivity with a read-only query:
+
+```bash
+python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
+```
+
+Expected result: `1`. The CLI and REST API still store banking data in memory; ORM models and migrations are pending. Unit tests use fictitious environment variables and do not require a running database.
+
+### Running the REST API
+
+```bash
+python -m uvicorn app.api.main:app --reload
+```
+
+Local server: http://127.0.0.1:8000. Interactive documentation: http://127.0.0.1:8000/docs. OpenAPI schema: `/openapi.json`.
+
+| Method | Endpoint | Expected status | Response |
+|---|---|---:|---|
+| GET | `/` | 200 | Welcome message and API version `0.3.0` |
+| GET | `/health` | 200 | `{"status": "healthy"}` |
+| POST | `/customers` | 201, 409, 422 | Register customer; duplicate ID or invalid request |
+| GET | `/customers/{customer_id}` | 200, 404 | Retrieve customer or report missing customer |
+| POST | `/accounts` | 201, 404, 409, 422 | Register account; missing customer, duplicate account or invalid request |
+| GET | `/accounts/{account_id}` | 200, 404 | Retrieve account and balance or report missing account |
+| POST | `/accounts/{account_id}/deposit` | 200, 400, 404, 422 | Deposit funds and return updated account |
+| POST | `/accounts/{account_id}/withdraw` | 200, 400, 404, 422 | Withdraw funds and return updated account |
+| GET | `/accounts/{account_id}/balance` | 200, 404 | Retrieve account and current balance |
+| GET | `/accounts/{account_id}/statement` | 200, 404 | Retrieve balance and transaction history |
+
+The health endpoint confirms application responsiveness only. Customer endpoints reuse `create_customer()` and `find_customer()`. Both schemas contain `customer_id`, `name` and `email`. Account endpoints reuse `create_account()`, `find_account()`, `account_exists()` and `customer_exists()`. `AccountRequest` contains `account_id` and `customer_id`; `AccountResponse` also includes `balance`, serialized as a string (initially `"0.00"`). Customer and account data are stored in memory, separately from the CLI. Financial endpoints locate the account and delegate deposits and withdrawals to `BankAccount`. `TransactionRequest` accepts `amount: Decimal`; send monetary values as strings, for example `{"amount": "150.125"}`. A successful deposit into an empty account returns `AccountResponse` with balance `"150.13"`. Rejected operations return generic errors (400); missing accounts return 404 and invalid request bodies return 422. The balance endpoint also returns `AccountResponse`. Error responses 400, 404 and 409 are not explicitly declared in OpenAPI.
+
+The statement endpoint uses `StatementResponse` with `account_id`, `balance` and `transactions: list[TransactionResponse]`. Each transaction contains `type` and `amount`. It reads `BankAccount.history`, preserves transaction order, returns an empty list for accounts without transactions and returns 404 for missing accounts.
 
 ### Application Menu
 
@@ -237,7 +324,13 @@ The application has undergone manual integration and regression testing to valid
 | Transaction history refactoring (statement smoke test) | 1 | 1 |
 | Decimal monetary operations (CLI integration) | 1 | 1 |
 | v0.2.0 CLI regression smoke test | 1 | 1 |
-| **Total** | **60** | **60** |
+| REST API foundation (root and health) | 2 | 2 |
+| Customer REST API (DBP-020) | 5 | 5 |
+| Bank account REST API (DBP-021, including customer setup) | 7 | 7 |
+| Financial Operations REST API (DBP-022) | 10 | 10 |
+| Transaction Statement REST API (DBP-023) | 3 | 3 |
+| PostgreSQL connectivity (SELECT 1) | 1 | 1 |
+| **Total** | **88** | **88** |
 
 Manual test pass rate: 100%.
 
@@ -245,7 +338,7 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 59 automated tests implemented using Pytest.
+The project includes 88 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -257,11 +350,13 @@ The project includes 59 automated tests implemented using Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| **Total** | **59** | **59** | **57%** |
+| REST API | 26 | 26 | 100% |
+| Database connection | 3 | 3 | 100% |
+| **Total** | **88** | **88** | **72%** |
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 13, 2026 (59 passed in 0.49s, before the menu version update).
+Last regression validation: December 23, 2026 (88 passed in 11.46s, with local .env loading disabled).
 
 ### Testing Techniques
 
@@ -280,6 +375,13 @@ Last regression validation: December 13, 2026 (59 passed in 0.49s, before the me
 - TransactionHistory registration, defensive copying and instance independence
 - Decimal precision, rounding and rejection of unnormalizable amounts
 - Statement coverage measurement
+- HTTP endpoint testing with TestClient (status codes and JSON responses)
+- Automatic fixture for customer and account data isolation before and after each test
+- Validation of duplicate IDs, missing customers and accounts, invalid email requests and missing required fields
+- Financial endpoint integration tests covering successful operations, rounding, rejected operations and unchanged balances after rejection
+
+- Statement endpoint tests covering ordered transaction history, empty statements and missing accounts
+- Database engine and session factory validation, environment isolation with monkeypatch and session cleanup verification with mocks
 
 ### Running Automated Tests
 
@@ -287,6 +389,12 @@ Run the complete test suite:
 
 ```bash
 python -m pytest
+```
+
+Run the suite without loading the local `.env` (Git Bash, Linux or macOS):
+
+```bash
+PYTHON_DOTENV_DISABLED=1 python -m pytest --cov=app --cov-report=term-missing
 ```
 
 Run tests in verbose mode:
@@ -315,7 +423,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current coverage results:
+Current aggregate coverage and module breakdown from the previous detailed report (December 22, 2026):
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -329,9 +437,12 @@ Current coverage results:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| **Total** | **212** | **91** | **57%** |
-
-All measured non-CLI modules with executable statements achieved 100% statement coverage.
+| api/__init__.py | 0 | 0 | 100% |
+| api/main.py | 73 | 0 | 100% |
+| api/schemas.py | 26 | 0 | 100% |
+| database/__init__.py | 0 | 0 | 100% |
+| database/connection.py | 18 | 0 | 100% |
+| **Total** | **329** | **91** | **72%** |
 
 The command-line interface is not yet covered by automated tests.
 
@@ -346,12 +457,15 @@ Full statement coverage does not guarantee the absence of defects or complete co
 ### Current Limitations
 
 - In-memory data storage
-- No database persistence
+- Database connectivity implemented; banking data persistence, ORM models and migrations are pending
 - No authentication or authorization
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
 - Additional business-layer financial validation required
 - No automated command-line interface testing
-- No REST API
+- REST API supports deposits, withdrawals and balance consultation, and transaction statement retrieval, but not transfers
+- Generic financial rejection messages because domain methods return boolean results
+- Customer email exposed by the API without authentication; not suitable for real customer data
+- In-memory customer and account storage has no concurrency guarantees
 - No automated CI/CD pipeline
 - No production deployment
 
@@ -378,7 +492,8 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Technical testing documentation
 - [ ] Automated CLI testing
 - [x] Initial pre-release (v0.1.0)
-- [ ] Publish second pre-release (v0.2.0)
+- [x] Publish second pre-release (v0.2.0)
+- [x] Prepare third pre-release (v0.3.0)
 - [ ] First stable release
 - [x] Object-oriented programming
 - [x] Bank account balance encapsulation
@@ -386,8 +501,13 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Transaction history encapsulation and defensive copying
 - [x] Decimal-based monetary calculations
 - [x] Transaction history composition and delegation (DBP-018)
-- [ ] REST API with FastAPI
-- [ ] PostgreSQL integration
+- [x] REST API foundation with FastAPI (DBP-019)
+- [x] Customer REST API and validation (DBP-020)
+- [x] Bank account REST API and validation (DBP-021)
+- [x] Deposits, withdrawals and balance consultation through REST API (DBP-022)
+- [x] Transaction statement REST API (DBP-023)
+- [x] PostgreSQL connection and session management
+- [ ] PostgreSQL integration with banking operations
 - [ ] SQLAlchemy ORM
 - [ ] Database migrations
 - [ ] Authentication and authorization
@@ -463,23 +583,26 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 
 ### Status do Projeto
 
-- Versão: 0.2.0
-- Status: Pré-release (v0.2.0 preparada para publicação; desenvolvimento ativo)
-- Etapa atual: Arquitetura bancária orientada a objetos (DBP-012 a DBP-018)
-- Testes automatizados: 59 aprovados
-- Cobertura geral de instruções: 57%
+- Versão: 0.3.0
+- Status: Pré-release v0.3.0 (API REST e conexão com banco de dados)
+- Etapa atual: conexão PostgreSQL e gerenciamento de sessões
+- Testes automatizados: 88 aprovados
+- Cobertura geral de instruções: 72%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
-As métricas abaixo descrevem a versão candidata v0.2.0. A tag publicada v0.1.0 mantém seus indicadores históricos.
+As métricas atuais descrevem a v0.3.0; as releases anteriores mantêm seus indicadores históricos.
 
 ### Histórico de Releases
 
 | Versão | Marco | Testes automatizados aprovados | Cobertura de instruções | Classificação |
 |---|---|---:|---:|---|
 | v0.1.0 | Versão inicial | 54 | 51% | Pré-release publicada |
-| v0.2.0 | Arquitetura bancária orientada a objetos | 59 | 57% | Pré-release preparada para publicação |
+| v0.2.0 | Arquitetura bancária orientada a objetos | 59 | 57% | Pré-release publicada |
+| v0.3.0 | API REST e conexão com banco de dados | 88 | 72% | Pré-release |
 
 Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objetos, saldo somente para leitura, histórico encapsulado, cálculos monetários com Decimal e composição e delegação do histórico de transações.
+
+Principais mudanças da v0.3.0: endpoints REST com FastAPI para clientes, contas e operações financeiras, schemas Pydantic, documentação OpenAPI, infraestrutura de conexão PostgreSQL e gerenciamento de sessões SQLAlchemy. Os dados bancários permanecem em memória.
 
 ### Funcionalidades
 
@@ -510,6 +633,20 @@ Principais mudanças da v0.2.0: modelos de clientes e contas orientados a objeto
 - Reutilização da lógica de seleção de contas
 - Testes unitários automatizados
 - Análise de cobertura de instruções
+- Fundamentos da API REST com FastAPI e endpoints de boas-vindas e saúde
+- Cadastro e consulta de clientes pela API REST
+- Schemas Pydantic separados para entrada e saída, com validação de e-mail
+- Reutilização das regras de negócio de clientes e tratamento de erros HTTP (404, 409, 422)
+- Cadastro e consulta de contas bancárias pela API REST
+- Schemas de contas para entrada e saída, com saldo Decimal serializado como string
+- Validação de contas duplicadas e existência de clientes
+- Depósitos, saques e consulta de saldo pela API REST
+- Schema de transações com Decimal e reutilização das regras financeiras de BankAccount
+- Tratamento de erros HTTP para operações rejeitadas (400), contas inexistentes (404) e requisições inválidas (422)
+- Consulta de extrato pela API REST com schemas de resposta aninhados e valores Decimal serializados como strings
+- Documentação interativa OpenAPI (Swagger UI)
+- Infraestrutura de conexão PostgreSQL com SQLAlchemy e Psycopg
+- Configuração por variáveis de ambiente e fechamento automático de sessões
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
 
@@ -520,6 +657,15 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 | Tecnologia | Finalidade |
 |---|---|
 | Python 3.13 | Desenvolvimento backend |
+| FastAPI 0.168.1 | Framework de API REST |
+| Uvicorn | Servidor ASGI |
+| PostgreSQL | Banco relacional; infraestrutura de conexão |
+| SQLAlchemy 2.1.10 | Engine e gerenciamento de sessões |
+| Psycopg 3.3.10 | Driver PostgreSQL |
+| Alembic 1.20.1 | Ferramenta de migrações (instalada; migrações pendentes) |
+| python-dotenv | Carregamento de variáveis de ambiente locais |
+| Pydantic | Schemas de entrada e saída e validação de e-mail |
+| TestClient | Testes de endpoints HTTP |
 | Decimal (biblioteca padrão) | Aritmética monetária decimal |
 | Pytest 9.2.0 | Testes automatizados |
 | Pytest-cov 7.1.0 | Integração da cobertura de código |
@@ -547,6 +693,8 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 - Parametrização de testes
 - Fixtures
 - Monkeypatch
+- Mocks e configuração por variáveis de ambiente
+- Gerenciamento do ciclo de vida das sessões
 - Análise de cobertura de código
 - Revisão de código
 - Branches de funcionalidades
@@ -559,9 +707,16 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 digital-banking-platform/
 ├── app/
 │   ├── __init__.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   ├── main.py
+│   │   └── schemas.py
 │   ├── accounts.py
 │   ├── banking.py
 │   ├── customers.py
+│   ├── database/
+│   │   ├── __init__.py
+│   │   └── connection.py
 │   ├── main.py
 │   ├── validators.py
 │   └── models/
@@ -571,18 +726,22 @@ digital-banking-platform/
 │       └── transaction_history.py
 ├── tests/
 │   ├── test_accounts.py
+│   ├── test_api.py
 │   ├── test_bank_account_model.py
 │   ├── test_banking.py
 │   ├── test_customer_model.py
 │   ├── test_customers.py
+│   ├── test_database_connection.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
 ├── docs/
 │   ├── banking-core-tests.md
 │   ├── customer-account-management-tests.md
 │   └── automated-testing.md
+├── .env.example
 ├── .gitignore
 ├── pytest.ini
+├── requirements.txt
 ├── requirements-dev.txt
 └── README.md
 ```
@@ -599,10 +758,15 @@ digital-banking-platform/
 | models/transaction_history.py | Registro de transações e cópias defensivas do histórico |
 | validators.py | Conversão de entradas para Decimal, validação financeira e tratamento de exceções |
 | main.py | Interface de linha de comando e execução da aplicação |
+| api/main.py | Aplicação FastAPI, endpoints HTTP e armazenamento de clientes e contas em memória |
+| api/schemas.py | Contratos Pydantic de entrada e saída |
+| database/connection.py | Configuração de ambiente, engine SQLAlchemy, fábrica de sessões e fechamento de sessões |
+| .env.example | Modelo de configuração sem credenciais reais |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
 | pytest.ini | Configuração do Pytest |
-| requirements-dev.txt | Dependências de desenvolvimento |
+| requirements.txt | Dependências da aplicação |
+| requirements-dev.txt | Dependências de desenvolvimento e da aplicação |
 
 ### Como Executar
 
@@ -618,10 +782,10 @@ Acesse o diretório do projeto:
 cd digital-banking-platform
 ```
 
-Acesse a branch de desenvolvimento:
+Para reproduzir esta versão após a publicação, acesse sua tag (ou utilize `develop` para acompanhar o desenvolvimento):
 
 ```bash
-git switch develop
+git switch --detach v0.3.0
 ```
 
 Crie um ambiente virtual:
@@ -642,7 +806,7 @@ No Linux ou macOS:
 source .venv/bin/activate
 ```
 
-Instale as dependências de desenvolvimento:
+Instale as dependências de desenvolvimento (inclui as dependências da aplicação):
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -653,6 +817,49 @@ Execute a aplicação:
 ```bash
 python -m app.main
 ```
+
+### Configuração do Banco de Dados
+
+Para validar a conexão, instale e inicie o PostgreSQL, crie o banco `digital_banking` e um usuário dedicado `banking_app`, sem privilégios de superusuário, com acesso ao banco. Na raiz do projeto (Git Bash, Linux ou macOS):
+
+```bash
+cp .env.example .env
+```
+
+Edite o `.env` com as configurações locais e a senha real. Nunca versione o `.env`; ele é ignorado pelo Git. O arquivo de exemplo contém apenas valores de referência.
+
+Valide a conexão com uma consulta somente de leitura:
+
+```bash
+python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
+```
+
+Resultado esperado: `1`. A CLI e a API REST ainda armazenam dados bancários em memória; modelos ORM e migrações estão pendentes. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
+
+### Executando a API REST
+
+```bash
+python -m uvicorn app.api.main:app --reload
+```
+
+Servidor local: http://127.0.0.1:8000. Documentação interativa: http://127.0.0.1:8000/docs. Esquema OpenAPI: `/openapi.json`.
+
+| Método | Endpoint | Status esperado | Resposta |
+|---|---|---:|---|
+| GET | `/` | 200 | Mensagem de boas-vindas e versão da API `0.3.0` |
+| GET | `/health` | 200 | `{"status": "healthy"}` |
+| POST | `/customers` | 201, 409, 422 | Cadastrar cliente; ID duplicado ou requisição inválida |
+| GET | `/customers/{customer_id}` | 200, 404 | Consultar cliente ou informar ausência |
+| POST | `/accounts` | 201, 404, 409, 422 | Cadastrar conta; cliente inexistente, conta duplicada ou requisição inválida |
+| GET | `/accounts/{account_id}` | 200, 404 | Consultar conta e saldo ou informar ausência |
+| POST | `/accounts/{account_id}/deposit` | 200, 400, 404, 422 | Depositar e retornar a conta atualizada |
+| POST | `/accounts/{account_id}/withdraw` | 200, 400, 404, 422 | Sacar e retornar a conta atualizada |
+| GET | `/accounts/{account_id}/balance` | 200, 404 | Consultar conta e saldo atual |
+| GET | `/accounts/{account_id}/statement` | 200, 404 | Consultar saldo e histórico de transações |
+
+O endpoint de saúde confirma apenas que a aplicação responde. Os endpoints de clientes reutilizam `create_customer()` e `find_customer()`. Ambos os schemas contêm `customer_id`, `name` e `email`. Os endpoints de contas reutilizam `create_account()`, `find_account()`, `account_exists()` e `customer_exists()`. `AccountRequest` contém `account_id` e `customer_id`; `AccountResponse` inclui também `balance`, serializado como string (inicialmente `"0.00"`). Os dados de clientes e contas ficam em memória, separados da CLI. Os endpoints financeiros localizam a conta e delegam depósitos e saques a `BankAccount`. `TransactionRequest` recebe `amount: Decimal`; envie valores monetários como strings, por exemplo `{"amount": "150.125"}`. Um depósito bem-sucedido em uma conta sem saldo retorna `AccountResponse` com saldo `"150.13"`. Operações rejeitadas retornam erros genéricos (400); contas inexistentes retornam 404 e corpos de requisição inválidos retornam 422. O endpoint de saldo também retorna `AccountResponse`. As respostas de erro 400, 404 e 409 não estão declaradas explicitamente no OpenAPI.
+
+O endpoint de extrato utiliza `StatementResponse` com `account_id`, `balance` e `transactions: list[TransactionResponse]`. Cada transação contém `type` e `amount`. A consulta utiliza `BankAccount.history`, preserva a ordem das transações, retorna uma lista vazia para contas sem movimentações e retorna 404 para contas inexistentes.
 
 ### Menu da Aplicação
 
@@ -680,7 +887,13 @@ A aplicação passou por testes manuais de integração e regressão para valida
 | Refatoração do histórico (teste de integração do extrato) | 1 | 1 |
 | Operações monetárias com Decimal (integração CLI) | 1 | 1 |
 | Teste manual de regressão da CLI para v0.2.0 | 1 | 1 |
-| **Total** | **60** | **60** |
+| Fundamentos da API REST (rota principal e saúde) | 2 | 2 |
+| API REST de clientes (DBP-020) | 5 | 5 |
+| API REST de contas (DBP-021, incluindo cadastro inicial do cliente) | 7 | 7 |
+| API REST de operações financeiras (DBP-022) | 10 | 10 |
+| API REST de extrato bancário (DBP-023) | 3 | 3 |
+| Conectividade PostgreSQL (SELECT 1) | 1 | 1 |
+| **Total** | **88** | **88** |
 
 Taxa de aprovação dos testes manuais: 100%.
 
@@ -688,7 +901,7 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 59 testes automatizados implementados utilizando Pytest.
+O projeto possui 88 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -700,11 +913,13 @@ O projeto possui 59 testes automatizados implementados utilizando Pytest.
 | TransactionHistory | 3 | 3 | 100% |
 | Validators | 8 | 8 | 100% |
 | Main | 0 | 0 | 0% |
-| **Total** | **59** | **59** | **57%** |
+| API REST | 26 | 26 | 100% |
+| Conexão com banco de dados | 3 | 3 | 100% |
+| **Total** | **88** | **88** | **72%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 13/12/2026 (59 testes aprovados em 0,49 s, antes da atualização da versão no menu).
+Última validação de regressão: 23/12/2026 (88 testes aprovados em 11,46 s, com carregamento do .env local desabilitado).
 
 ### Técnicas de Teste
 
@@ -723,6 +938,13 @@ Taxa de aprovação dos testes automatizados: 100%.
 - Registro, cópias defensivas e independência de instâncias de TransactionHistory
 - Validação da precisão decimal, arredondamento e rejeição de valores não normalizáveis
 - Medição da cobertura de instruções
+- Testes de endpoints HTTP com TestClient (códigos de status e respostas JSON)
+- Fixture automática para isolamento dos dados de clientes e contas antes e depois de cada teste
+- Validação de IDs duplicados, clientes e contas inexistentes, e-mail inválido e campos obrigatórios ausentes
+- Testes de integração dos endpoints financeiros, incluindo sucesso, arredondamento, rejeições e preservação do saldo após rejeição
+
+- Testes do endpoint de extrato com histórico ordenado, extrato vazio e conta inexistente
+- Validação da engine e fábrica de sessões, isolamento de ambiente com monkeypatch e verificação do fechamento da sessão com mocks
 
 ### Executando os Testes Automatizados
 
@@ -730,6 +952,12 @@ Execute toda a suíte de testes:
 
 ```bash
 python -m pytest
+```
+
+Execute a suíte sem carregar o `.env` local (Git Bash, Linux ou macOS):
+
+```bash
+PYTHON_DOTENV_DISABLED=1 python -m pytest --cov=app --cov-report=term-missing
 ```
 
 Execute os testes em modo detalhado:
@@ -758,7 +986,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Resultados atuais de cobertura:
+Cobertura consolidada atual e distribuição por módulo do relatório detalhado anterior (22/12/2026):
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -772,9 +1000,12 @@ Resultados atuais de cobertura:
 | models/customer.py | 7 | 0 | 100% |
 | models/transaction_history.py | 10 | 0 | 100% |
 | validators.py | 12 | 0 | 100% |
-| **Total** | **212** | **91** | **57%** |
-
-Todos os módulos medidos com instruções executáveis, exceto a CLI, atingiram 100% de cobertura de instruções.
+| api/__init__.py | 0 | 0 | 100% |
+| api/main.py | 73 | 0 | 100% |
+| api/schemas.py | 26 | 0 | 100% |
+| database/__init__.py | 0 | 0 | 100% |
+| database/connection.py | 18 | 0 | 100% |
+| **Total** | **329** | **91** | **72%** |
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -789,12 +1020,15 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 ### Limitações Atuais
 
 - Armazenamento de dados em memória
-- Ausência de persistência em banco de dados
+- Conectividade com banco implementada; persistência bancária, modelos ORM e migrações pendentes
 - Ausência de autenticação e autorização
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
 - Necessidade de validações financeiras adicionais na camada de negócio
 - Ausência de testes automatizados da interface CLI
-- Ausência de API REST
+- API REST oferece depósitos, saques e consulta de saldo, e consulta de extrato, mas ainda não oferece transferências
+- Mensagens genéricas de rejeição financeira, pois os métodos de domínio retornam valores booleanos
+- E-mail de clientes exposto pela API sem autenticação; inadequado para dados reais
+- Armazenamento de clientes e contas em memória sem garantias de concorrência
 - Ausência de pipeline automatizado de CI/CD
 - Ausência de deploy em produção
 
@@ -821,7 +1055,8 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Documentação técnica de testes
 - [ ] Testes automatizados da interface CLI
 - [x] Pré-release inicial (v0.1.0)
-- [ ] Publicar segunda pré-release (v0.2.0)
+- [x] Publicar segunda pré-release (v0.2.0)
+- [x] Preparar terceira pré-release (v0.3.0)
 - [ ] Primeira versão estável
 - [x] Programação orientada a objetos
 - [x] Encapsulamento do saldo bancário
@@ -829,8 +1064,13 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Encapsulamento do histórico de transações e cópias defensivas
 - [x] Cálculos monetários utilizando Decimal
 - [x] Composição e delegação do histórico de transações (DBP-018)
-- [ ] API REST com FastAPI
-- [ ] Integração com PostgreSQL
+- [x] Fundamentos da API REST com FastAPI (DBP-019)
+- [x] API REST de clientes e validação (DBP-020)
+- [x] API REST de contas bancárias e validação (DBP-021)
+- [x] Depósitos, saques e consulta de saldo pela API REST (DBP-022)
+- [x] API REST de extrato bancário (DBP-023)
+- [x] Conexão PostgreSQL e gerenciamento de sessões
+- [ ] Integração das operações bancárias com PostgreSQL
 - [ ] ORM com SQLAlchemy
 - [ ] Migrações de banco de dados
 - [ ] Autenticação e autorização
