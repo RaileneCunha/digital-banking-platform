@@ -1,7 +1,7 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-95%20Passed-brightgreen)
+![Pytest](https://img.shields.io/badge/Tests-101%20Passed-brightgreen)
 ![Coverage](https://img.shields.io/badge/Coverage-75%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.3.0-blue)
 ![Status](https://img.shields.io/badge/Status-In--development-orange)
@@ -21,9 +21,9 @@ The project is developed incrementally, focusing on business logic, modular arch
 ### Project Status
 
 - Latest published version: 0.3.0
-- Status: In development — initial ORM models
-- Current milestone: SQLAlchemy declarative mappings
-- Automated tests: 95 passed
+- Status: In development — ORM relationships
+- Current milestone: SQLAlchemy foreign keys and bidirectional relationships
+- Automated tests: 101 passed
 - Overall statement coverage: 75%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
@@ -86,6 +86,8 @@ Key changes in v0.3.0: FastAPI REST endpoints for customers, accounts and financ
 - Environment-based database configuration and automatic session cleanup
 - Shared SQLAlchemy declarative base and initial CustomerORM, BankAccountORM and TransactionORM mappings
 - ORM metadata and instance tests without a running database
+- Foreign key mappings from accounts to customers and transactions to accounts
+- Bidirectional one-to-many ORM relationships using `relationship()` and `back_populates`
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
 
@@ -135,6 +137,7 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 - Mocking and environment-based configuration
 - Database session lifecycle management
 - Separation of domain models and ORM mappings
+- Type-only imports with `TYPE_CHECKING` and centralized runtime model registration
 - Code coverage analysis
 - Code review
 - Feature branches
@@ -209,7 +212,7 @@ digital-banking-platform/
 | api/schemas.py | Pydantic request and response contracts |
 | database/connection.py | Environment configuration, SQLAlchemy engine, session factory and session cleanup |
 | database/base.py | Shared declarative base and metadata |
-| database/models/ | Initial ORM mappings for customers, accounts and transactions |
+| database/models/ | ORM mappings, foreign keys, bidirectional relationships and model registration for customers, accounts and transactions |
 | .env.example | Database configuration template without real credentials |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
@@ -283,7 +286,22 @@ Validate connectivity with a read-only query:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Expected result: `1`. The CLI and REST API still store banking data in memory; initial ORM models exist, but relationships, migrations and persistence are pending. Unit tests use fictitious environment variables and do not require a running database.
+Expected result: `1`. The CLI and REST API still store banking data in memory; ORM models include foreign keys and relationships, but migrations and persistence are pending. Unit tests use fictitious environment variables and do not require a running database.
+
+### ORM Relationships (development branch)
+
+- `customers.customer_id` → `accounts.customer_id`: one customer to many accounts.
+- `accounts.account_id` → `transactions.account_id`: one account to many transactions.
+- `CustomerORM.accounts` ↔ `BankAccountORM.customer` and `BankAccountORM.transactions` ↔ `TransactionORM.account` use `back_populates` to synchronize both sides in memory.
+- `TYPE_CHECKING` supports static type analysis; `database/models/__init__.py` imports all models at runtime.
+
+Validate mapper configuration without connecting to PostgreSQL:
+
+```bash
+python -c "import app.database.models; from sqlalchemy.orm import configure_mappers; configure_mappers(); print('ORM relationships configured successfully')"
+```
+
+The six new unit tests validate foreign key metadata and relationships in memory, not database enforcement or persistence.
 
 ### Running the REST API
 
@@ -350,7 +368,7 @@ These results represent cumulative manual test scenarios executed throughout the
 
 ### Automated Testing
 
-The project includes 95 automated tests implemented using Pytest.
+The project includes 101 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -364,12 +382,12 @@ The project includes 95 automated tests implemented using Pytest.
 | Main | 0 | 0 | 0% |
 | REST API | 26 | 26 | 100% |
 | Database connection | 3 | 3 | 100% |
-| ORM models | 7 | 7 | Not individually reported |
-| **Total** | **95** | **95** | **75%** |
+| ORM models | 13 | 13 | Not individually reported |
+| **Total** | **101** | **101** | **75%** |
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 24, 2026 (95 passed in 5.67s, with local .env loading disabled).
+Last regression validation: December 24, 2026 (101 passed in 5.40s, with local .env loading disabled).
 
 ### Testing Techniques
 
@@ -396,6 +414,7 @@ Last regression validation: December 24, 2026 (95 passed in 5.67s, with local .e
 - Statement endpoint tests covering ordered transaction history, empty statements and missing accounts
 - Database engine and session factory validation, environment isolation with monkeypatch and session cleanup verification with mocks
 - ORM metadata, column constraints and instance attribute validation
+- Foreign key target validation, relationship collection membership and bidirectional object identity tests in memory
 
 ### Running Automated Tests
 
@@ -437,7 +456,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current aggregate coverage (December 24, 2026); existing module breakdown retained from December 22, 2026. New modules are grouped by the difference between aggregate totals; individual figures are not available:
+Current aggregate coverage (December 24, 2026); existing module breakdown retained from December 22, 2026. ORM modules are grouped by the inferred difference between aggregate totals, assuming the previously reported modules are unchanged; current individual figures are not available:
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -456,8 +475,8 @@ Current aggregate coverage (December 24, 2026); existing module breakdown retain
 | api/schemas.py | 26 | 0 | 100% |
 | database/__init__.py | 0 | 0 | 100% |
 | database/connection.py | 18 | 0 | 100% |
-| New ORM modules (aggregate difference) | 28 | 0 | 100% |
-| **Total** | **357** | **91** | **75%** |
+| ORM modules (inferred aggregate difference) | 38 | 0 | 100% |
+| **Total** | **367** | **91** | **75%** |
 
 The command-line interface is not yet covered by automated tests.
 
@@ -472,7 +491,7 @@ Full statement coverage does not guarantee the absence of defects or complete co
 ### Current Limitations
 
 - In-memory data storage
-- Database connectivity and initial ORM mappings implemented; relationships, migrations and banking data persistence are pending
+- Database connectivity, ORM mappings, foreign keys and relationships implemented; migrations, database-level constraint validation and banking data persistence are pending
 - Initial customer ORM mapping does not yet include the domain email field
 - No authentication or authorization
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
@@ -525,7 +544,7 @@ This project is an educational banking simulation and is not intended for produc
 - [x] PostgreSQL connection and session management
 - [ ] PostgreSQL integration with banking operations
 - [x] Initial SQLAlchemy ORM mappings and unit tests
-- [ ] ORM relationships and foreign keys
+- [x] ORM relationships and foreign keys
 - [ ] Database migrations
 - [ ] Authentication and authorization
 - [ ] Clean Architecture
@@ -601,9 +620,9 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 ### Status do Projeto
 
 - Última versão publicada: 0.3.0
-- Status: Em desenvolvimento — modelos ORM iniciais
-- Etapa atual: mapeamentos declarativos com SQLAlchemy
-- Testes automatizados: 95 aprovados
+- Status: Em desenvolvimento — relacionamentos ORM
+- Etapa atual: chaves estrangeiras e relacionamentos bidirecionais com SQLAlchemy
+- Testes automatizados: 101 aprovados
 - Cobertura geral de instruções: 75%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
@@ -666,6 +685,8 @@ Principais mudanças da v0.3.0: endpoints REST com FastAPI para clientes, contas
 - Configuração por variáveis de ambiente e fechamento automático de sessões
 - Base declarativa compartilhada do SQLAlchemy e mapeamentos iniciais CustomerORM, BankAccountORM e TransactionORM
 - Testes de metadados e instâncias ORM sem banco em execução
+- Mapeamento de chaves estrangeiras de contas para clientes e de transações para contas
+- Relacionamentos ORM bidirecionais um-para-muitos com `relationship()` e `back_populates`
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
 
@@ -715,6 +736,7 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 - Mocks e configuração por variáveis de ambiente
 - Gerenciamento do ciclo de vida das sessões
 - Separação entre modelos de domínio e mapeamentos ORM
+- Importações para análise de tipos com `TYPE_CHECKING` e registro centralizado dos modelos em tempo de execução
 - Análise de cobertura de código
 - Revisão de código
 - Branches de funcionalidades
@@ -789,7 +811,7 @@ digital-banking-platform/
 | api/schemas.py | Contratos Pydantic de entrada e saída |
 | database/connection.py | Configuração de ambiente, engine SQLAlchemy, fábrica de sessões e fechamento de sessões |
 | database/base.py | Base declarativa e metadados compartilhados |
-| database/models/ | Mapeamentos ORM iniciais de clientes, contas e transações |
+| database/models/ | Mapeamentos ORM, chaves estrangeiras, relacionamentos bidirecionais e registro dos modelos de clientes, contas e transações |
 | .env.example | Modelo de configuração sem credenciais reais |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
@@ -863,7 +885,22 @@ Valide a conexão com uma consulta somente de leitura:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Resultado esperado: `1`. A CLI e a API REST ainda armazenam dados bancários em memória; os modelos ORM iniciais existem, mas relacionamentos, migrações e persistência estão pendentes. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
+Resultado esperado: `1`. A CLI e a API REST ainda armazenam dados bancários em memória; os modelos ORM incluem chaves estrangeiras e relacionamentos, mas migrações e persistência estão pendentes. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
+
+### Relacionamentos ORM (branch de desenvolvimento)
+
+- `customers.customer_id` → `accounts.customer_id`: um cliente para várias contas.
+- `accounts.account_id` → `transactions.account_id`: uma conta para várias transações.
+- `CustomerORM.accounts` ↔ `BankAccountORM.customer` e `BankAccountORM.transactions` ↔ `TransactionORM.account` utilizam `back_populates` para sincronizar os dois lados em memória.
+- `TYPE_CHECKING` auxilia na análise estática de tipos; `database/models/__init__.py` importa todos os modelos em tempo de execução.
+
+Valide a configuração dos mapeamentos sem conectar ao PostgreSQL:
+
+```bash
+python -c "import app.database.models; from sqlalchemy.orm import configure_mappers; configure_mappers(); print('ORM relationships configured successfully')"
+```
+
+Os seis novos testes unitários validam metadados das chaves estrangeiras e relacionamentos em memória, não a aplicação das restrições no banco ou a persistência.
 
 ### Executando a API REST
 
@@ -930,7 +967,7 @@ Os resultados representam o total acumulado de cenários manuais executados dura
 
 ### Testes Automatizados
 
-O projeto possui 95 testes automatizados implementados utilizando Pytest.
+O projeto possui 101 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -944,12 +981,12 @@ O projeto possui 95 testes automatizados implementados utilizando Pytest.
 | Main | 0 | 0 | 0% |
 | API REST | 26 | 26 | 100% |
 | Conexão com banco de dados | 3 | 3 | 100% |
-| Modelos ORM | 7 | 7 | Não detalhada no relatório recebido |
-| **Total** | **95** | **95** | **75%** |
+| Modelos ORM | 13 | 13 | Não detalhada no relatório recebido |
+| **Total** | **101** | **101** | **75%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 24/12/2026 (95 testes aprovados em 5,67 s, com carregamento do .env local desabilitado).
+Última validação de regressão: 24/12/2026 (101 testes aprovados em 5,40 s, com carregamento do .env local desabilitado).
 
 ### Técnicas de Teste
 
@@ -976,6 +1013,7 @@ Taxa de aprovação dos testes automatizados: 100%.
 - Testes do endpoint de extrato com histórico ordenado, extrato vazio e conta inexistente
 - Validação da engine e fábrica de sessões, isolamento de ambiente com monkeypatch e verificação do fechamento da sessão com mocks
 - Validação de metadados ORM, restrições de colunas e atributos de instâncias
+- Validação dos destinos das chaves estrangeiras, pertencimento às coleções e identidade de objetos em relacionamentos bidirecionais em memória
 
 ### Executando os Testes Automatizados
 
@@ -1017,7 +1055,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Cobertura consolidada atual (24/12/2026); distribuição dos módulos existentes mantida do relatório de 22/12/2026. Novos módulos agrupados pela diferença entre totais; valores individuais não disponíveis:
+Cobertura consolidada atual (24/12/2026); distribuição dos módulos existentes mantida do relatório de 22/12/2026. Módulos ORM agrupados pela diferença inferida entre totais, assumindo que os módulos anteriores permanecem inalterados; valores individuais atuais não disponíveis:
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -1036,8 +1074,8 @@ Cobertura consolidada atual (24/12/2026); distribuição dos módulos existentes
 | api/schemas.py | 26 | 0 | 100% |
 | database/__init__.py | 0 | 0 | 100% |
 | database/connection.py | 18 | 0 | 100% |
-| Novos módulos ORM (diferença consolidada) | 28 | 0 | 100% |
-| **Total** | **357** | **91** | **75%** |
+| Módulos ORM (diferença consolidada inferida) | 38 | 0 | 100% |
+| **Total** | **367** | **91** | **75%** |
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -1052,7 +1090,7 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 ### Limitações Atuais
 
 - Armazenamento de dados em memória
-- Conectividade e mapeamentos ORM iniciais implementados; relacionamentos, migrações e persistência bancária pendentes
+- Conectividade, mapeamentos ORM, chaves estrangeiras e relacionamentos implementados; migrações, validação de restrições no banco e persistência bancária pendentes
 - Mapeamento ORM inicial de clientes ainda não inclui o campo de e-mail do domínio
 - Ausência de autenticação e autorização
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
@@ -1105,7 +1143,7 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Conexão PostgreSQL e gerenciamento de sessões
 - [ ] Integração das operações bancárias com PostgreSQL
 - [x] Mapeamentos ORM iniciais com SQLAlchemy e testes unitários
-- [ ] Relacionamentos ORM e chaves estrangeiras
+- [x] Relacionamentos ORM e chaves estrangeiras
 - [ ] Migrações de banco de dados
 - [ ] Autenticação e autorização
 - [ ] Clean Architecture
