@@ -84,3 +84,65 @@ def test_transaction_instance() -> None:
     assert transaction.type == "deposit"
     assert transaction.amount == Decimal("500.00")
     assert transaction.transaction_id is None
+
+
+def test_bank_account_foreign_key() -> None:
+    """Verify that the bank account references the customer table."""
+    table = BankAccountORM.__table__
+    column = table.columns["customer_id"]
+    foreign_keys = column.foreign_keys
+    assert len(foreign_keys) == 1
+    for foreign_key in foreign_keys:
+        assert foreign_key.target_fullname == "customers.customer_id"
+
+
+def test_transaction_foreign_key() -> None:
+    """Verify that the transaction references the bank account table."""
+    table = TransactionORM.__table__
+    column = table.columns["account_id"]
+    foreign_keys = column.foreign_keys
+    assert len(foreign_keys) == 1
+    for foreign_key in foreign_keys:
+        assert foreign_key.target_fullname == "accounts.account_id"
+
+
+def test_customer_accounts_relationship() -> None:
+    """Verify that a customer can have multiple bank accounts."""
+    customer = CustomerORM(customer_id="C001", name="Maria")
+    account1 = BankAccountORM(account_id="A001", customer_id="C001", balance=Decimal("2500.00"))
+    account2 = BankAccountORM(account_id="A002", customer_id="C001", balance=Decimal("1500.00"))
+    customer.accounts.append(account1)
+    customer.accounts.append(account2)
+    assert len(customer.accounts) == 2
+    assert account1 in customer.accounts
+    assert account2 in customer.accounts
+
+
+def test_bank_account_customer_relationship() -> None:
+    """Verify the bidirectional relationship between a bank account and its customer."""
+    customer = CustomerORM(customer_id="C001", name="Maria")
+    account = BankAccountORM(account_id="A001", customer_id="C001", balance=Decimal("2500.00"))
+    customer.accounts.append(account)
+    assert account in customer.accounts
+    assert account.customer is customer
+
+
+def test_bank_account_transactions_relationship() -> None:
+    """Verify that a bank account can have multiple transactions."""
+    account = BankAccountORM(account_id="A001", customer_id="C001", balance=Decimal("2500.00"))
+    transaction1 = TransactionORM(account_id="A001", type="deposit", amount=Decimal("500.00"))
+    transaction2 = TransactionORM(account_id="A001", type="withdraw", amount=Decimal("200.00"))
+    account.transactions.append(transaction1)
+    account.transactions.append(transaction2)
+    assert len(account.transactions) == 2
+    assert transaction1 in account.transactions
+    assert transaction2 in account.transactions
+
+
+def test_transaction_account_relationship() -> None:
+    """Verify the bidirectional relationship between a transaction and its bank account."""
+    account = BankAccountORM(account_id="A001", customer_id="C001", balance=Decimal("2500.00"))
+    transaction = TransactionORM(account_id="A001", type="deposit", amount=Decimal("500.00"))
+    account.transactions.append(transaction)
+    assert transaction in account.transactions
+    assert transaction.account is account
