@@ -16,20 +16,24 @@ def test_customer_mapping() -> None:
     """Verify the customer ORM table mapping and column constraints."""
     table = CustomerORM.__table__
     assert table.name == "customers"
-    assert table.columns.keys() == ["customer_id", "name"]
+    assert table.columns.keys() == ["customer_id", "name", "email"]
     customer_id_column = table.columns["customer_id"]
     assert customer_id_column.primary_key is True
     assert customer_id_column.type.length == 50
     name_column = table.columns["name"]
     assert name_column.nullable is False
     assert name_column.type.length == 150
+    email_column = table.columns["email"]
+    assert email_column.nullable is False
+    assert email_column.type.length == 254
 
 
 def test_customer_instance() -> None:
     """Verify that a customer ORM instance stores its attributes correctly."""
-    customer = CustomerORM(customer_id="C001", name="Maria")
+    customer = CustomerORM(customer_id="C001", name="Maria", email="maria@example.com")
     assert customer.customer_id == "C001"
     assert customer.name == "Maria"
+    assert customer.email == "maria@example.com"
 
 
 def test_bank_account_mapping() -> None:
@@ -108,7 +112,7 @@ def test_transaction_foreign_key() -> None:
 
 def test_customer_accounts_relationship() -> None:
     """Verify that a customer can have multiple bank accounts."""
-    customer = CustomerORM(customer_id="C001", name="Maria")
+    customer = CustomerORM(customer_id="C001", name="Maria", email="maria@example.com")
     account1 = BankAccountORM(account_id="A001", customer_id="C001", balance=Decimal("2500.00"))
     account2 = BankAccountORM(account_id="A002", customer_id="C001", balance=Decimal("1500.00"))
     customer.accounts.append(account1)
@@ -120,7 +124,7 @@ def test_customer_accounts_relationship() -> None:
 
 def test_bank_account_customer_relationship() -> None:
     """Verify the bidirectional relationship between a bank account and its customer."""
-    customer = CustomerORM(customer_id="C001", name="Maria")
+    customer = CustomerORM(customer_id="C001", name="Maria", email="maria@example.com")
     account = BankAccountORM(account_id="A001", customer_id="C001", balance=Decimal("2500.00"))
     customer.accounts.append(account)
     assert account in customer.accounts
