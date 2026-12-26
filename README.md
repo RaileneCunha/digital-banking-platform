@@ -1,7 +1,7 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-101%20Passed-brightgreen)
+![Pytest](https://img.shields.io/badge/Tests-104%20Passed-brightgreen)
 ![Coverage](https://img.shields.io/badge/Coverage-75%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.3.0-blue)
 ![Status](https://img.shields.io/badge/Status-In--development-orange)
@@ -21,9 +21,9 @@ The project is developed incrementally, focusing on business logic, modular arch
 ### Project Status
 
 - Latest published version: 0.3.0
-- Status: In development — ORM relationships
-- Current milestone: SQLAlchemy foreign keys and bidirectional relationships
-- Automated tests: 101 passed
+- Status: In development — initial database migration
+- Current milestone: Alembic initial migration and PostgreSQL schema validation
+- Automated tests: 104 passed
 - Overall statement coverage: 75%
 - BankAccount and TransactionHistory model statement coverage: 100%
 
@@ -88,6 +88,9 @@ Key changes in v0.3.0: FastAPI REST endpoints for customers, accounts and financ
 - ORM metadata and instance tests without a running database
 - Foreign key mappings from accounts to customers and transactions to accounts
 - Bidirectional one-to-many ORM relationships using `relationship()` and `back_populates`
+- Required customer email mapping (`VARCHAR(254)`)
+- Alembic initial migration with PostgreSQL primary and foreign key constraints
+- Automated migration configuration and revision tests without a database connection
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
 
@@ -100,10 +103,10 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 | Python 3.13 | Backend development |
 | FastAPI 0.168.1 | REST API framework |
 | Uvicorn | ASGI server |
-| PostgreSQL | Relational database; connection infrastructure |
+| PostgreSQL | Relational database; connection infrastructure and migrated schema |
 | SQLAlchemy 2.1.10 | Database engine, session management and ORM mapping |
 | Psycopg 3.3.10 | PostgreSQL driver |
-| Alembic 1.20.1 | Migration tooling (installed; migrations pending) |
+| Alembic 1.20.1 | Database schema versioning and migrations |
 | python-dotenv | Local environment variable loading |
 | Pydantic | Request and response schemas and email validation |
 | TestClient | HTTP endpoint testing |
@@ -148,6 +151,12 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 
 ```text
 digital-banking-platform/
+├── alembic/
+│   ├── versions/
+│   │   └── 914fcd58a50d_create_initial_banking_tables.py
+│   ├── env.py
+│   ├── README
+│   └── script.py.mako
 ├── app/
 │   ├── __init__.py
 │   ├── api/
@@ -181,6 +190,7 @@ digital-banking-platform/
 │   ├── test_customer_model.py
 │   ├── test_customers.py
 │   ├── test_database_connection.py
+│   ├── test_database_migrations.py
 │   ├── test_orm_models.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
@@ -190,6 +200,7 @@ digital-banking-platform/
 │   └── automated-testing.md
 ├── .env.example
 ├── .gitignore
+├── alembic.ini
 ├── pytest.ini
 ├── requirements.txt
 ├── requirements-dev.txt
@@ -213,6 +224,7 @@ digital-banking-platform/
 | database/connection.py | Environment configuration, SQLAlchemy engine, session factory and session cleanup |
 | database/base.py | Shared declarative base and metadata |
 | database/models/ | ORM mappings, foreign keys, bidirectional relationships and model registration for customers, accounts and transactions |
+| alembic.ini / alembic/ | Migration configuration, environment and versioned schema changes |
 | .env.example | Database configuration template without real credentials |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
@@ -286,7 +298,7 @@ Validate connectivity with a read-only query:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Expected result: `1`. The CLI and REST API still store banking data in memory; ORM models include foreign keys and relationships, but migrations and persistence are pending. Unit tests use fictitious environment variables and do not require a running database.
+Expected result: `1`. The CLI and REST API still store banking data in memory; ORM models include foreign keys and relationships, and the initial migration has been applied locally; banking data persistence is pending. Unit tests use fictitious environment variables and do not require a running database.
 
 ### ORM Relationships (development branch)
 
@@ -302,6 +314,34 @@ python -c "import app.database.models; from sqlalchemy.orm import configure_mapp
 ```
 
 The six new unit tests validate foreign key metadata and relationships in memory, not database enforcement or persistence.
+
+### Database Migrations (development branch)
+
+Alembic uses the application engine and `Base.metadata`, with all ORM models registered at runtime. Connection credentials are loaded from the environment, not stored in `alembic.ini`.
+
+For local development only, if the dedicated role lacks schema creation privileges, connect to `digital_banking` as the database administrator and grant:
+
+```sql
+GRANT CREATE ON SCHEMA public TO banking_app;
+```
+
+The role must already have database access and schema USAGE. Production environments should separate migration and application roles using least privilege.
+
+From the project root on the development branch, with the local database configured:
+
+```bash
+alembic upgrade head
+alembic current
+alembic check
+```
+
+Initial revision: `914fcd58a50d`. The migration creates `customers`, `accounts` and `transactions`; Alembic manages `alembic_version`. Customer email is required and limited to 254 characters. Monetary columns use `NUMERIC(15,2)`.
+
+Manual validation on the local PostgreSQL database confirmed table and column creation, three primary keys, two foreign keys, rejection of orphan accounts and transactions (SQLSTATE 23503), downgrade and successful reapplication. `alembic current` reported the revision at head and `alembic check` reported no new upgrade operations.
+
+The downgrade command `alembic downgrade -1` drops the three banking tables and their data. It was tested only after confirming all three tables were empty. Do not run it on populated databases without a reviewed recovery plan and backup.
+
+Three automated tests validate configuration and revision metadata without connecting to PostgreSQL. They do not execute migrations or validate database constraints. The CLI and API still use in-memory storage.
 
 ### Running the REST API
 
@@ -364,11 +404,11 @@ The application has undergone manual integration and regression testing to valid
 
 Manual test pass rate: 100%.
 
-These results represent cumulative manual test scenarios executed throughout the development milestones.
+These results represent 88 previously counted manual scenarios. The additional migration validations described above are recorded separately, without changing the historical count.
 
 ### Automated Testing
 
-The project includes 101 automated tests implemented using Pytest.
+The project includes 104 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -383,11 +423,12 @@ The project includes 101 automated tests implemented using Pytest.
 | REST API | 26 | 26 | 100% |
 | Database connection | 3 | 3 | 100% |
 | ORM models | 13 | 13 | Not individually reported |
-| **Total** | **101** | **101** | **75%** |
+| Alembic migration metadata | 3 | 3 | Outside app coverage scope |
+| **Total** | **104** | **104** | **75%** |
 
 Automated test pass rate: 100%.
 
-Last regression validation: December 24, 2026 (101 passed in 5.40s, with local .env loading disabled).
+Last regression validation: December 25, 2026 (104 passed in 2.88s, with local .env loading disabled).
 
 ### Testing Techniques
 
@@ -456,7 +497,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current aggregate coverage (December 24, 2026); existing module breakdown retained from December 22, 2026. ORM modules are grouped by the inferred difference between aggregate totals, assuming the previously reported modules are unchanged; current individual figures are not available:
+Current aggregate coverage (December 25, 2026). The table below retains the previous module breakdown (December 22–24) for reference; only the last four module rows for domain models and validators and the aggregate were supplied in the latest report. The historical ORM aggregate is inferred, not a current measurement. Coverage scope is `app`, excluding Alembic scripts.
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -476,7 +517,9 @@ Current aggregate coverage (December 24, 2026); existing module breakdown retain
 | database/__init__.py | 0 | 0 | 100% |
 | database/connection.py | 18 | 0 | 100% |
 | ORM modules (inferred aggregate difference) | 38 | 0 | 100% |
-| **Total** | **367** | **91** | **75%** |
+| **Historical total / Total histórico (24/12)** | **367** | **91** | **75%** |
+
+**Current aggregate / Consolidado atual (25/12):** 368 statements / instruções, 91 missing / não cobertas, 277 covered / cobertas, 75% coverage / cobertura.
 
 The command-line interface is not yet covered by automated tests.
 
@@ -491,8 +534,7 @@ Full statement coverage does not guarantee the absence of defects or complete co
 ### Current Limitations
 
 - In-memory data storage
-- Database connectivity, ORM mappings, foreign keys and relationships implemented; migrations, database-level constraint validation and banking data persistence are pending
-- Initial customer ORM mapping does not yet include the domain email field
+- Database connectivity, ORM mappings and initial migration implemented; banking data persistence and automated database integration tests are pending
 - No authentication or authorization
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
 - Additional business-layer financial validation required
@@ -545,7 +587,8 @@ This project is an educational banking simulation and is not intended for produc
 - [ ] PostgreSQL integration with banking operations
 - [x] Initial SQLAlchemy ORM mappings and unit tests
 - [x] ORM relationships and foreign keys
-- [ ] Database migrations
+- [x] Initial database migrations with Alembic
+- [ ] Automated PostgreSQL integration tests
 - [ ] Authentication and authorization
 - [ ] Clean Architecture
 - [ ] Domain-Driven Design (DDD)
@@ -620,9 +663,9 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 ### Status do Projeto
 
 - Última versão publicada: 0.3.0
-- Status: Em desenvolvimento — relacionamentos ORM
-- Etapa atual: chaves estrangeiras e relacionamentos bidirecionais com SQLAlchemy
-- Testes automatizados: 101 aprovados
+- Status: Em desenvolvimento — migração inicial do banco de dados
+- Etapa atual: migração inicial com Alembic e validação do esquema PostgreSQL
+- Testes automatizados: 104 aprovados
 - Cobertura geral de instruções: 75%
 - Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
 
@@ -687,6 +730,9 @@ Principais mudanças da v0.3.0: endpoints REST com FastAPI para clientes, contas
 - Testes de metadados e instâncias ORM sem banco em execução
 - Mapeamento de chaves estrangeiras de contas para clientes e de transações para contas
 - Relacionamentos ORM bidirecionais um-para-muitos com `relationship()` e `back_populates`
+- Mapeamento obrigatório do e-mail do cliente (`VARCHAR(254)`)
+- Migração inicial Alembic com chaves primárias e estrangeiras no PostgreSQL
+- Testes automatizados de configuração e revisões sem conexão com o banco
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
 
@@ -699,10 +745,10 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 | Python 3.13 | Desenvolvimento backend |
 | FastAPI 0.168.1 | Framework de API REST |
 | Uvicorn | Servidor ASGI |
-| PostgreSQL | Banco relacional; infraestrutura de conexão |
+| PostgreSQL | Banco relacional; infraestrutura de conexão e esquema migrado |
 | SQLAlchemy 2.1.10 | Engine, gerenciamento de sessões e mapeamento ORM |
 | Psycopg 3.3.10 | Driver PostgreSQL |
-| Alembic 1.20.1 | Ferramenta de migrações (instalada; migrações pendentes) |
+| Alembic 1.20.1 | Versionamento do esquema e migrações de banco de dados |
 | python-dotenv | Carregamento de variáveis de ambiente locais |
 | Pydantic | Schemas de entrada e saída e validação de e-mail |
 | TestClient | Testes de endpoints HTTP |
@@ -747,6 +793,12 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 
 ```text
 digital-banking-platform/
+├── alembic/
+│   ├── versions/
+│   │   └── 914fcd58a50d_create_initial_banking_tables.py
+│   ├── env.py
+│   ├── README
+│   └── script.py.mako
 ├── app/
 │   ├── __init__.py
 │   ├── api/
@@ -780,6 +832,7 @@ digital-banking-platform/
 │   ├── test_customer_model.py
 │   ├── test_customers.py
 │   ├── test_database_connection.py
+│   ├── test_database_migrations.py
 │   ├── test_orm_models.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
@@ -789,6 +842,7 @@ digital-banking-platform/
 │   └── automated-testing.md
 ├── .env.example
 ├── .gitignore
+├── alembic.ini
 ├── pytest.ini
 ├── requirements.txt
 ├── requirements-dev.txt
@@ -812,6 +866,7 @@ digital-banking-platform/
 | database/connection.py | Configuração de ambiente, engine SQLAlchemy, fábrica de sessões e fechamento de sessões |
 | database/base.py | Base declarativa e metadados compartilhados |
 | database/models/ | Mapeamentos ORM, chaves estrangeiras, relacionamentos bidirecionais e registro dos modelos de clientes, contas e transações |
+| alembic.ini / alembic/ | Configuração, ambiente e alterações versionadas do esquema |
 | .env.example | Modelo de configuração sem credenciais reais |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
@@ -885,7 +940,7 @@ Valide a conexão com uma consulta somente de leitura:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Resultado esperado: `1`. A CLI e a API REST ainda armazenam dados bancários em memória; os modelos ORM incluem chaves estrangeiras e relacionamentos, mas migrações e persistência estão pendentes. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
+Resultado esperado: `1`. A CLI e a API REST ainda armazenam dados bancários em memória; os modelos ORM incluem chaves estrangeiras e relacionamentos, e a migração inicial foi aplicada localmente; a persistência bancária permanece pendente. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
 
 ### Relacionamentos ORM (branch de desenvolvimento)
 
@@ -901,6 +956,34 @@ python -c "import app.database.models; from sqlalchemy.orm import configure_mapp
 ```
 
 Os seis novos testes unitários validam metadados das chaves estrangeiras e relacionamentos em memória, não a aplicação das restrições no banco ou a persistência.
+
+### Migrações de Banco de Dados (branch de desenvolvimento)
+
+O Alembic utiliza a engine da aplicação e `Base.metadata`, com todos os modelos ORM registrados em tempo de execução. As credenciais são carregadas do ambiente, não armazenadas no `alembic.ini`.
+
+Somente para desenvolvimento local, caso o usuário dedicado não possua permissão de criação no esquema, conecte-se ao banco `digital_banking` como administrador e conceda:
+
+```sql
+GRANT CREATE ON SCHEMA public TO banking_app;
+```
+
+O usuário já deve possuir acesso ao banco e permissão USAGE no esquema. Em produção, devem ser separados os usuários de migração e aplicação, seguindo o princípio do menor privilégio.
+
+Na raiz do projeto, na branch de desenvolvimento, com o banco local configurado:
+
+```bash
+alembic upgrade head
+alembic current
+alembic check
+```
+
+Revisão inicial: `914fcd58a50d`. A migração cria `customers`, `accounts` e `transactions`; o Alembic gerencia `alembic_version`. O e-mail do cliente é obrigatório e limitado a 254 caracteres. As colunas monetárias utilizam `NUMERIC(15,2)`.
+
+A validação manual no PostgreSQL local confirmou a criação de tabelas e colunas, três chaves primárias, duas chaves estrangeiras, rejeição de contas e transações órfãs (SQLSTATE 23503), downgrade e reaplicação bem-sucedida. O `alembic current` confirmou a revisão head e o `alembic check` não detectou novas operações de upgrade.
+
+O comando `alembic downgrade -1` remove as três tabelas bancárias e seus dados. Foi testado somente após confirmar que as três tabelas estavam vazias. Não execute em bancos com dados sem backup e plano de recuperação revisado.
+
+Três testes automatizados validam a configuração e os metadados das revisões sem conexão com PostgreSQL. Eles não executam migrações nem validam restrições no banco. A CLI e a API continuam utilizando armazenamento em memória.
 
 ### Executando a API REST
 
@@ -963,11 +1046,11 @@ A aplicação passou por testes manuais de integração e regressão para valida
 
 Taxa de aprovação dos testes manuais: 100%.
 
-Os resultados representam o total acumulado de cenários manuais executados durante as etapas de desenvolvimento.
+Os resultados representam 88 cenários manuais contabilizados anteriormente. As validações adicionais de migração descritas acima são registradas separadamente, sem alterar a contagem histórica.
 
 ### Testes Automatizados
 
-O projeto possui 101 testes automatizados implementados utilizando Pytest.
+O projeto possui 104 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -982,11 +1065,12 @@ O projeto possui 101 testes automatizados implementados utilizando Pytest.
 | API REST | 26 | 26 | 100% |
 | Conexão com banco de dados | 3 | 3 | 100% |
 | Modelos ORM | 13 | 13 | Não detalhada no relatório recebido |
-| **Total** | **101** | **101** | **75%** |
+| Metadados de migrações Alembic | 3 | 3 | Fora do escopo de cobertura de app |
+| **Total** | **104** | **104** | **75%** |
 
 Taxa de aprovação dos testes automatizados: 100%.
 
-Última validação de regressão: 24/12/2026 (101 testes aprovados em 5,40 s, com carregamento do .env local desabilitado).
+Última validação de regressão: 25/12/2026 (104 testes aprovados em 2,88 s, com carregamento do .env local desabilitado).
 
 ### Técnicas de Teste
 
@@ -1055,7 +1139,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Cobertura consolidada atual (24/12/2026); distribuição dos módulos existentes mantida do relatório de 22/12/2026. Módulos ORM agrupados pela diferença inferida entre totais, assumindo que os módulos anteriores permanecem inalterados; valores individuais atuais não disponíveis:
+Cobertura consolidada atual (25/12/2026). A tabela mantém a distribuição anterior (22–24/12) para referência; apenas os quatro módulos de domínio e validação ao final do relatório e o total foram fornecidos na última execução. O agregado histórico ORM é inferido, não uma medição atual. O escopo de cobertura é `app`, excluindo os scripts Alembic.
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -1075,7 +1159,9 @@ Cobertura consolidada atual (24/12/2026); distribuição dos módulos existentes
 | database/__init__.py | 0 | 0 | 100% |
 | database/connection.py | 18 | 0 | 100% |
 | Módulos ORM (diferença consolidada inferida) | 38 | 0 | 100% |
-| **Total** | **367** | **91** | **75%** |
+| **Historical total / Total histórico (24/12)** | **367** | **91** | **75%** |
+
+**Current aggregate / Consolidado atual (25/12):** 368 statements / instruções, 91 missing / não cobertas, 277 covered / cobertas, 75% coverage / cobertura.
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -1090,8 +1176,7 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 ### Limitações Atuais
 
 - Armazenamento de dados em memória
-- Conectividade, mapeamentos ORM, chaves estrangeiras e relacionamentos implementados; migrações, validação de restrições no banco e persistência bancária pendentes
-- Mapeamento ORM inicial de clientes ainda não inclui o campo de e-mail do domínio
+- Conectividade, mapeamentos ORM e migração inicial implementados; persistência bancária e testes automatizados de integração com o banco pendentes
 - Ausência de autenticação e autorização
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
 - Necessidade de validações financeiras adicionais na camada de negócio
@@ -1144,7 +1229,8 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [ ] Integração das operações bancárias com PostgreSQL
 - [x] Mapeamentos ORM iniciais com SQLAlchemy e testes unitários
 - [x] Relacionamentos ORM e chaves estrangeiras
-- [ ] Migrações de banco de dados
+- [x] Migrações iniciais de banco de dados com Alembic
+- [ ] Testes automatizados de integração com PostgreSQL
 - [ ] Autenticação e autorização
 - [ ] Clean Architecture
 - [ ] Domain-Driven Design (DDD)
