@@ -1,8 +1,8 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-104%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-75%25-yellow)
+![Pytest](https://img.shields.io/badge/Tests-112%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-76%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.3.0-blue)
 ![Status](https://img.shields.io/badge/Status-In--development-orange)
 
@@ -21,11 +21,11 @@ The project is developed incrementally, focusing on business logic, modular arch
 ### Project Status
 
 - Latest published version: 0.3.0
-- Status: In development — initial database migration
-- Current milestone: Alembic initial migration and PostgreSQL schema validation
-- Automated tests: 104 passed
-- Overall statement coverage: 75%
-- BankAccount and TransactionHistory model statement coverage: 100%
+- Status: In development — Repository Pattern
+- Current milestone: Repository contracts and in-memory customer repository
+- Automated tests: 112 passed
+- Overall statement coverage: 76%
+- BankAccount and TransactionHistory model statement coverage: 100% (previous report)
 
 Current metrics describe the development code; published releases retain their historical metrics.
 
@@ -91,6 +91,8 @@ Key changes in v0.3.0: FastAPI REST endpoints for customers, accounts and financ
 - Required customer email mapping (`VARCHAR(254)`)
 - Alembic initial migration with PostgreSQL primary and foreign key constraints
 - Automated migration configuration and revision tests without a database connection
+- Abstract repository contracts for customers, bank accounts and transactions
+- Dictionary-backed customer repository with independent storage per instance
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
 
@@ -127,6 +129,8 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 - Centralized monetary normalization in the bank account model
 - Modular architecture
 - Single Responsibility Principle (SRP), object composition and method delegation
+- Repository Pattern and Dependency Inversion Principle (DIP) foundations
+- Abstract base classes (`ABC`) and `@abstractmethod`
 - Type hints
 - Function documentation using docstrings
 - DRY (Don't Repeat Yourself)
@@ -177,6 +181,12 @@ digital-banking-platform/
 │   │       └── transaction.py
 │   ├── main.py
 │   ├── validators.py
+│   ├── repositories/
+│   │   ├── __init__.py
+│   │   ├── customer_repository.py
+│   │   ├── bank_account_repository.py
+│   │   ├── transaction_repository.py
+│   │   └── in_memory_customer_repository.py
 │   └── models/
 │       ├── __init__.py
 │       ├── bank_account.py
@@ -192,6 +202,7 @@ digital-banking-platform/
 │   ├── test_database_connection.py
 │   ├── test_database_migrations.py
 │   ├── test_orm_models.py
+│   ├── test_repositories.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
 ├── docs/
@@ -225,6 +236,7 @@ digital-banking-platform/
 | database/base.py | Shared declarative base and metadata |
 | database/models/ | ORM mappings, foreign keys, bidirectional relationships and model registration for customers, accounts and transactions |
 | alembic.ini / alembic/ | Migration configuration, environment and versioned schema changes |
+| repositories/ | Abstract persistence contracts and concrete in-memory customer repository |
 | .env.example | Database configuration template without real credentials |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
@@ -343,6 +355,14 @@ The downgrade command `alembic downgrade -1` drops the three banking tables and 
 
 Three automated tests validate configuration and revision metadata without connecting to PostgreSQL. They do not execute migrations or validate database constraints. The CLI and API still use in-memory storage.
 
+### Repository Pattern (development branch)
+
+`CustomerRepository`, `BankAccountRepository` and `TransactionRepository` define abstract persistence contracts using `ABC` and `@abstractmethod`, without depending on SQLAlchemy. Customer operations are `add`, `find_by_id` and `exists`; account operations additionally include `find_by_customer_id` and `update`. Transaction operations are `add` and `find_by_account_id`.
+
+`InMemoryCustomerRepository` implements the customer contract using a dictionary keyed by customer ID. `add` returns `None`, `find_by_id` returns a domain `Customer` or `None`, and `exists` returns a boolean. Each instance has independent storage. Adding the same ID replaces the existing entry; duplicate prevention is a business-layer responsibility. The transaction contract currently returns `list[dict]` for queries.
+
+Eight unit tests cover abstract contract instantiation rejection, customer insertion and retrieval, missing customer lookup, positive and negative existence checks, and instance isolation. These tests require no database connection. SQLAlchemy repository implementations and integration into the API and CLI remain pending.
+
 ### Running the REST API
 
 ```bash
@@ -404,11 +424,11 @@ The application has undergone manual integration and regression testing to valid
 
 Manual test pass rate: 100%.
 
-These results represent 88 previously counted manual scenarios. The additional migration validations described above are recorded separately, without changing the historical count.
+These results represent 88 previously counted manual scenarios. The additional migration and repository validations described above are recorded separately, without changing the historical count.
 
 ### Automated Testing
 
-The project includes 104 automated tests implemented using Pytest.
+The project includes 112 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
@@ -424,11 +444,12 @@ The project includes 104 automated tests implemented using Pytest.
 | Database connection | 3 | 3 | 100% |
 | ORM models | 13 | 13 | Not individually reported |
 | Alembic migration metadata | 3 | 3 | Outside app coverage scope |
-| **Total** | **104** | **104** | **75%** |
+| Repositories | 8 | 8 | Not individually reported |
+| **Total** | **112** | **112** | **76%** |
 
-Automated test pass rate: 100%.
+Automated test pass rate: 100%. Individual coverage values in the table are historical except Validators; the total is current.
 
-Last regression validation: December 25, 2026 (104 passed in 2.88s, with local .env loading disabled).
+Last regression validation: December 27, 2026 (112 passed in 8.22s, with local .env loading disabled).
 
 ### Testing Techniques
 
@@ -454,6 +475,8 @@ Last regression validation: December 25, 2026 (104 passed in 2.88s, with local .
 
 - Statement endpoint tests covering ordered transaction history, empty statements and missing accounts
 - Database engine and session factory validation, environment isolation with monkeypatch and session cleanup verification with mocks
+- Abstract contract exception testing with `pytest.raises(TypeError)`
+- Repository behavior and instance isolation testing using Arrange, Act, Assert
 - ORM metadata, column constraints and instance attribute validation
 - Foreign key target validation, relationship collection membership and bidirectional object identity tests in memory
 
@@ -497,7 +520,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current aggregate coverage (December 25, 2026). The table below retains the previous module breakdown (December 22–24) for reference; only the last four module rows for domain models and validators and the aggregate were supplied in the latest report. The historical ORM aggregate is inferred, not a current measurement. Coverage scope is `app`, excluding Alembic scripts.
+Current aggregate coverage (December 27, 2026). The table below retains the previous module breakdown (December 22–24) for reference; only the validators row and aggregate were supplied in the latest report. Individual repository coverage is not available. The historical ORM aggregate is inferred, not a current measurement. Coverage scope is `app`, excluding Alembic scripts.
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -519,7 +542,7 @@ Current aggregate coverage (December 25, 2026). The table below retains the prev
 | ORM modules (inferred aggregate difference) | 38 | 0 | 100% |
 | **Historical total / Total histórico (24/12)** | **367** | **91** | **75%** |
 
-**Current aggregate / Consolidado atual (25/12):** 368 statements / instruções, 91 missing / não cobertas, 277 covered / cobertas, 75% coverage / cobertura.
+**Current aggregate / Consolidado atual (27/12):** 421 statements / instruções, 101 missing / não cobertas, 320 covered / cobertas, 76% coverage / cobertura.
 
 The command-line interface is not yet covered by automated tests.
 
@@ -534,6 +557,7 @@ Full statement coverage does not guarantee the absence of defects or complete co
 ### Current Limitations
 
 - In-memory data storage
+- Repository contracts and in-memory customer implementation are not yet integrated into the API or CLI; SQLAlchemy repositories are pending
 - Database connectivity, ORM mappings and initial migration implemented; banking data persistence and automated database integration tests are pending
 - No authentication or authorization
 - No explicit monetary limits or accumulated balance precision policy beyond the default Decimal context
@@ -588,6 +612,8 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Initial SQLAlchemy ORM mappings and unit tests
 - [x] ORM relationships and foreign keys
 - [x] Initial database migrations with Alembic
+- [x] Repository contracts and in-memory customer repository
+- [ ] SQLAlchemy repository implementations and application integration
 - [ ] Automated PostgreSQL integration tests
 - [ ] Authentication and authorization
 - [ ] Clean Architecture
@@ -663,11 +689,11 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 ### Status do Projeto
 
 - Última versão publicada: 0.3.0
-- Status: Em desenvolvimento — migração inicial do banco de dados
-- Etapa atual: migração inicial com Alembic e validação do esquema PostgreSQL
-- Testes automatizados: 104 aprovados
-- Cobertura geral de instruções: 75%
-- Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
+- Status: Em desenvolvimento — Repository Pattern
+- Etapa atual: contratos de repositório e repositório de clientes em memória
+- Testes automatizados: 112 aprovados
+- Cobertura geral de instruções: 76%
+- Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100% (relatório anterior)
 
 As métricas atuais descrevem o código em desenvolvimento; as releases publicadas mantêm seus indicadores históricos.
 
@@ -733,6 +759,8 @@ Principais mudanças da v0.3.0: endpoints REST com FastAPI para clientes, contas
 - Mapeamento obrigatório do e-mail do cliente (`VARCHAR(254)`)
 - Migração inicial Alembic com chaves primárias e estrangeiras no PostgreSQL
 - Testes automatizados de configuração e revisões sem conexão com o banco
+- Contratos abstratos de repositórios de clientes, contas e transações
+- Repositório de clientes em memória com dicionário independente por instância
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
 
@@ -769,6 +797,8 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 - Normalização monetária centralizada no modelo de conta bancária
 - Arquitetura modular
 - Princípio da Responsabilidade Única (SRP), composição de objetos e delegação de métodos
+- Fundamentos do Repository Pattern e do Princípio da Inversão de Dependência (DIP)
+- Classes abstratas (`ABC`) e `@abstractmethod`
 - Anotações de tipos (Type Hints)
 - Documentação de funções com docstrings
 - DRY (Don't Repeat Yourself)
@@ -819,6 +849,12 @@ digital-banking-platform/
 │   │       └── transaction.py
 │   ├── main.py
 │   ├── validators.py
+│   ├── repositories/
+│   │   ├── __init__.py
+│   │   ├── customer_repository.py
+│   │   ├── bank_account_repository.py
+│   │   ├── transaction_repository.py
+│   │   └── in_memory_customer_repository.py
 │   └── models/
 │       ├── __init__.py
 │       ├── bank_account.py
@@ -834,6 +870,7 @@ digital-banking-platform/
 │   ├── test_database_connection.py
 │   ├── test_database_migrations.py
 │   ├── test_orm_models.py
+│   ├── test_repositories.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
 ├── docs/
@@ -867,6 +904,7 @@ digital-banking-platform/
 | database/base.py | Base declarativa e metadados compartilhados |
 | database/models/ | Mapeamentos ORM, chaves estrangeiras, relacionamentos bidirecionais e registro dos modelos de clientes, contas e transações |
 | alembic.ini / alembic/ | Configuração, ambiente e alterações versionadas do esquema |
+| repositories/ | Contratos abstratos de persistência e repositório concreto de clientes em memória |
 | .env.example | Modelo de configuração sem credenciais reais |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
@@ -985,6 +1023,14 @@ O comando `alembic downgrade -1` remove as três tabelas bancárias e seus dados
 
 Três testes automatizados validam a configuração e os metadados das revisões sem conexão com PostgreSQL. Eles não executam migrações nem validam restrições no banco. A CLI e a API continuam utilizando armazenamento em memória.
 
+### Repository Pattern (branch de desenvolvimento)
+
+`CustomerRepository`, `BankAccountRepository` e `TransactionRepository` definem contratos abstratos de persistência com `ABC` e `@abstractmethod`, sem depender do SQLAlchemy. As operações de clientes são `add`, `find_by_id` e `exists`; as de contas incluem também `find_by_customer_id` e `update`. As operações de transações são `add` e `find_by_account_id`.
+
+`InMemoryCustomerRepository` implementa o contrato de clientes com um dicionário indexado pelo ID. `add` retorna `None`, `find_by_id` retorna um objeto de domínio `Customer` ou `None`, e `exists` retorna um booleano. Cada instância possui armazenamento independente. Adicionar o mesmo ID substitui o registro existente; a prevenção de duplicidade é responsabilidade da camada de negócio. O contrato de transações retorna provisoriamente `list[dict]` nas consultas.
+
+Oito testes unitários validam a rejeição da instanciação dos contratos abstratos, cadastro e recuperação de clientes, consulta inexistente, verificações positivas e negativas de existência e isolamento entre instâncias. Esses testes não exigem conexão com o banco. As implementações SQLAlchemy e a integração dos repositórios à API e à CLI permanecem pendentes.
+
 ### Executando a API REST
 
 ```bash
@@ -1046,11 +1092,11 @@ A aplicação passou por testes manuais de integração e regressão para valida
 
 Taxa de aprovação dos testes manuais: 100%.
 
-Os resultados representam 88 cenários manuais contabilizados anteriormente. As validações adicionais de migração descritas acima são registradas separadamente, sem alterar a contagem histórica.
+Os resultados representam 88 cenários manuais contabilizados anteriormente. As validações adicionais de migração e repositório descritas acima são registradas separadamente, sem alterar a contagem histórica.
 
 ### Testes Automatizados
 
-O projeto possui 104 testes automatizados implementados utilizando Pytest.
+O projeto possui 112 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
@@ -1066,11 +1112,12 @@ O projeto possui 104 testes automatizados implementados utilizando Pytest.
 | Conexão com banco de dados | 3 | 3 | 100% |
 | Modelos ORM | 13 | 13 | Não detalhada no relatório recebido |
 | Metadados de migrações Alembic | 3 | 3 | Fora do escopo de cobertura de app |
-| **Total** | **104** | **104** | **75%** |
+| Repositórios | 8 | 8 | Não detalhada no relatório recebido |
+| **Total** | **112** | **112** | **76%** |
 
-Taxa de aprovação dos testes automatizados: 100%.
+Taxa de aprovação dos testes automatizados: 100%. Os valores individuais de cobertura da tabela são históricos, exceto Validators; o total é atual.
 
-Última validação de regressão: 25/12/2026 (104 testes aprovados em 2,88 s, com carregamento do .env local desabilitado).
+Última validação de regressão: 27/12/2026 (112 testes aprovados em 8,22 s, com carregamento do .env local desabilitado).
 
 ### Técnicas de Teste
 
@@ -1096,6 +1143,8 @@ Taxa de aprovação dos testes automatizados: 100%.
 
 - Testes do endpoint de extrato com histórico ordenado, extrato vazio e conta inexistente
 - Validação da engine e fábrica de sessões, isolamento de ambiente com monkeypatch e verificação do fechamento da sessão com mocks
+- Testes de exceções dos contratos abstratos com `pytest.raises(TypeError)`
+- Testes de comportamento e isolamento dos repositórios com Arrange, Act, Assert
 - Validação de metadados ORM, restrições de colunas e atributos de instâncias
 - Validação dos destinos das chaves estrangeiras, pertencimento às coleções e identidade de objetos em relacionamentos bidirecionais em memória
 
@@ -1139,7 +1188,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Cobertura consolidada atual (25/12/2026). A tabela mantém a distribuição anterior (22–24/12) para referência; apenas os quatro módulos de domínio e validação ao final do relatório e o total foram fornecidos na última execução. O agregado histórico ORM é inferido, não uma medição atual. O escopo de cobertura é `app`, excluindo os scripts Alembic.
+Cobertura consolidada atual (27/12/2026). A tabela mantém a distribuição anterior (22–24/12) para referência; apenas a linha de validators e o total foram fornecidos na última execução. A cobertura individual dos repositórios não está disponível. O agregado histórico ORM é inferido, não uma medição atual. O escopo de cobertura é `app`, excluindo os scripts Alembic.
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -1161,7 +1210,7 @@ Cobertura consolidada atual (25/12/2026). A tabela mantém a distribuição ante
 | Módulos ORM (diferença consolidada inferida) | 38 | 0 | 100% |
 | **Historical total / Total histórico (24/12)** | **367** | **91** | **75%** |
 
-**Current aggregate / Consolidado atual (25/12):** 368 statements / instruções, 91 missing / não cobertas, 277 covered / cobertas, 75% coverage / cobertura.
+**Current aggregate / Consolidado atual (27/12):** 421 statements / instruções, 101 missing / não cobertas, 320 covered / cobertas, 76% coverage / cobertura.
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -1176,6 +1225,7 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 ### Limitações Atuais
 
 - Armazenamento de dados em memória
+- Contratos e repositório de clientes em memória ainda não integrados à API ou CLI; repositórios SQLAlchemy pendentes
 - Conectividade, mapeamentos ORM e migração inicial implementados; persistência bancária e testes automatizados de integração com o banco pendentes
 - Ausência de autenticação e autorização
 - Ausência de limites monetários explícitos e de política de precisão para saldos acumulados além do contexto padrão de Decimal
@@ -1230,6 +1280,8 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Mapeamentos ORM iniciais com SQLAlchemy e testes unitários
 - [x] Relacionamentos ORM e chaves estrangeiras
 - [x] Migrações iniciais de banco de dados com Alembic
+- [x] Contratos de repositório e repositório de clientes em memória
+- [ ] Implementações de repositórios SQLAlchemy e integração à aplicação
 - [ ] Testes automatizados de integração com PostgreSQL
 - [ ] Autenticação e autorização
 - [ ] Clean Architecture

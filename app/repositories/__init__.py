@@ -1,0 +1,3 @@
+from app.repositories.customer_repository import CustomerRepository
+from app.repositories.bank_account_repository import BankAccountRepository
+from app.repositories.transaction_repository import TransactionRepository
