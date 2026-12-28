@@ -1,17 +1,25 @@
 from fastapi.testclient import TestClient 
-from app.api.main import app, customers, accounts
+from app.api.main import app, accounts
 import pytest
+from unittest.mock import MagicMock
+from sqlalchemy.orm import Session
+from app.api.dependencies import get_customer_repository, get_database_session
+from app.repositories.in_memory_customer_repository import InMemoryCustomerRepository
 
 client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def reset_api_data():
-    """Reset customer and account data before and after each test."""
-    customers.clear()
+    """Isolate API tests using an in-memory repository and a mocked session."""
     accounts.clear()
-    yield
-    customers.clear()
+    repository = InMemoryCustomerRepository()
+    session = MagicMock(spec=Session)
+    app.dependency_overrides[get_customer_repository] = lambda: repository
+    app.dependency_overrides[get_database_session] = lambda: session
+    yield repository, session
+    app.dependency_overrides.clear()
     accounts.clear()
+
 
 
 def test_health_check() -> None:
@@ -74,8 +82,9 @@ def test_get_customer_not_found() -> None:
     assert response.json() == {"detail": "Customer not found"}
 
 
-def test_register_customer_invalid_email() -> None:
+def test_register_customer_invalid_email(reset_api_data) -> None:
     """Verify that customer registration rejects invalid email addresses."""
+    repository, session = reset_api_data
     customer_data = {
         "customer_id": "C002",
         "name": "Maria",
@@ -83,7 +92,8 @@ def test_register_customer_invalid_email() -> None:
     }
     response = client.post("/customers", json=customer_data)
     assert response.status_code == 422
-    assert len(customers) == 0
+    assert repository.exists("C002") is False
+    session.commit.assert_not_called()
 
 
 def test_register_account() -> None:
