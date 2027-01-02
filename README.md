@@ -1,8 +1,8 @@
 # Digital Banking Platform
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
-![Pytest](https://img.shields.io/badge/Tests-118%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-77%25-yellow)
+![Pytest](https://img.shields.io/badge/Tests-132%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-78%25-yellow)
 ![Version](https://img.shields.io/badge/Version-0.3.0-blue)
 ![Status](https://img.shields.io/badge/Status-In--development-orange)
 
@@ -21,11 +21,11 @@ The project is developed incrementally, focusing on business logic, modular arch
 ### Project Status
 
 - Latest published version: 0.3.0
-- Status: In development — Customer Persistence
-- Current milestone: Customer persistence with SQLAlchemy, PostgreSQL and FastAPI
-- Automated tests: 118 passed
-- Overall statement coverage: 77%
-- BankAccount and TransactionHistory model statement coverage: 100%
+- Status: In development — Bank Account Persistence
+- Current milestone: SQLAlchemy bank account repository and domain reconstitution
+- Automated tests: 132 passed
+- Overall statement coverage: 78%
+- SQLAlchemy bank account and customer repository statement coverage: 100% each
 
 Current metrics describe the development code; published releases retain their historical metrics.
 
@@ -96,6 +96,8 @@ Key changes in v0.3.0: FastAPI REST endpoints for customers, accounts and financ
 - SQLAlchemy customer repository with domain/ORM conversion and PostgreSQL persistence
 - FastAPI dependency injection for sessions and customer repositories
 - Customer registration transaction control with commit and rollback
+- SQLAlchemy bank account repository with insertion, lookup, existence checks, customer filtering and balance updates
+- Controlled domain reconstitution with `BankAccount.restore()`, without creating financial transactions
 
 Monetary inputs are parsed directly from strings into `Decimal`. Deposits and withdrawals are normalized to two decimal places using `ROUND_HALF_UP` before balance updates; withdrawals are checked against the available balance after normalization.
 
@@ -108,7 +110,7 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 | Python 3.13 | Backend development |
 | FastAPI 0.168.1 | REST API framework |
 | Uvicorn | ASGI server |
-| PostgreSQL | Relational database; migrated schema and customer persistence |
+| PostgreSQL | Relational database; migrated schema and customer/account repository persistence |
 | SQLAlchemy 2.1.10 | Database engine, session management, ORM mapping and persistence |
 | Psycopg 3.3.10 | PostgreSQL driver |
 | Alembic 1.20.1 | Database schema versioning and migrations |
@@ -136,6 +138,7 @@ Each `BankAccount` creates its own `TransactionHistory` instance and delegates t
 - Abstract base classes (`ABC`) and `@abstractmethod`
 - Constructor and FastAPI dependency injection
 - Explicit transaction boundaries outside repositories
+- Domain reconstitution through a class method, preserving the read-only balance interface
 - Type hints
 - Function documentation using docstrings
 - DRY (Don't Repeat Yourself)
@@ -193,6 +196,7 @@ digital-banking-platform/
 │   │   ├── bank_account_repository.py
 │   │   ├── transaction_repository.py
 │   │   ├── in_memory_customer_repository.py
+│   │   ├── sqlalchemy_bank_account_repository.py
 │   │   └── sqlalchemy_customer_repository.py
 │   └── models/
 │       ├── __init__.py
@@ -210,6 +214,7 @@ digital-banking-platform/
 │   ├── test_database_migrations.py
 │   ├── test_orm_models.py
 │   ├── test_repositories.py
+│   ├── test_sqlalchemy_bank_account_repository.py
 │   ├── test_sqlalchemy_customer_repository.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
@@ -233,7 +238,7 @@ digital-banking-platform/
 | customers.py | Customer registration, lookup and validation |
 | accounts.py | Bank account creation, lookup and validation |
 | banking.py | Decimal-based deposit and withdrawal totals |
-| models/bank_account.py | Bank account model, encapsulated balance, monetary normalization, deposits, withdrawals and delegation to TransactionHistory |
+| models/bank_account.py | Bank account model, encapsulated balance, controlled reconstitution, monetary normalization, deposits, withdrawals and delegation to TransactionHistory |
 | models/customer.py | Customer model and email updates |
 | models/transaction_history.py | Transaction registration and defensive copying of history |
 | validators.py | Decimal input parsing, financial validation and exception handling |
@@ -245,7 +250,7 @@ digital-banking-platform/
 | database/base.py | Shared declarative base and metadata |
 | database/models/ | ORM mappings, foreign keys, bidirectional relationships and model registration for customers, accounts and transactions |
 | alembic.ini / alembic/ | Migration configuration, environment and versioned schema changes |
-| repositories/ | Abstract persistence contracts and concrete in-memory and SQLAlchemy customer repositories |
+| repositories/ | Abstract persistence contracts, in-memory customer repository and SQLAlchemy customer and bank account repositories |
 | .env.example | Database configuration template without real credentials |
 | tests/ | Automated test suite |
 | docs/ | Technical and testing documentation |
@@ -321,7 +326,7 @@ Validate connectivity with a read-only query:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Expected result: `1`. Apply the initial migration with `alembic upgrade head` before using the development API customer endpoints. The dedicated local role needs permission to create objects in the target schema. API customers are persisted in PostgreSQL; API accounts and financial transactions and all CLI data remain in memory. Unit tests use fictitious environment variables and do not require a running database.
+Expected result: `1`. Apply the initial migration with `alembic upgrade head` before using the development API customer endpoints. The dedicated local role needs permission to create objects in the target schema. API customers are persisted in PostgreSQL. A SQLAlchemy account repository is implemented and manually exercised, but API accounts, financial transactions and all CLI data remain in memory. Unit tests use fictitious environment variables and do not require a running database.
 
 ### ORM Relationships (development branch)
 
@@ -364,7 +369,7 @@ Manual validation on the local PostgreSQL database confirmed table and column cr
 
 The downgrade command `alembic downgrade -1` drops the three banking tables and their data. It was tested only after confirming all three tables were empty. Do not run it on populated databases without a reviewed recovery plan and backup.
 
-Three automated tests validate configuration and revision metadata without connecting to PostgreSQL. They do not execute migrations or validate database constraints. API customers now use PostgreSQL; the remaining banking operations and the CLI still use in-memory storage.
+Three automated tests validate configuration and revision metadata without connecting to PostgreSQL. They do not execute migrations or validate database constraints. API customers now use PostgreSQL; the account repository supports persistence independently, but the remaining API banking operations and the CLI still use in-memory storage.
 
 ### Repository Pattern (development branch)
 
@@ -372,7 +377,7 @@ Three automated tests validate configuration and revision metadata without conne
 
 `InMemoryCustomerRepository` implements the customer contract using a dictionary keyed by customer ID. `add` returns `None`, `find_by_id` returns a domain `Customer` or `None`, and `exists` returns a boolean. Each instance has independent storage. Adding the same ID replaces the existing entry; duplicate prevention is a business-layer responsibility. The transaction contract currently returns `list[dict]` for queries.
 
-Eight unit tests cover abstract contract instantiation rejection, customer insertion and retrieval, missing customer lookup, positive and negative existence checks, and instance isolation. These tests require no database connection. The SQLAlchemy customer implementation is now integrated into the API. Account and transaction repository implementations and CLI integration remain pending.
+Eight unit tests cover abstract contract instantiation rejection, customer insertion and retrieval, missing customer lookup, positive and negative existence checks, and instance isolation. These tests require no database connection. The SQLAlchemy customer implementation is now integrated into the API. The SQLAlchemy account repository is implemented; transaction repository implementation and integration of account and transaction persistence into the API and CLI remain pending.
 
 ### Customer Persistence (development branch)
 
@@ -384,6 +389,19 @@ Eight unit tests cover abstract contract instantiation rejection, customer inser
 - Six unit tests use `MagicMock(spec=Session)` to verify mapping, session calls, lookup results and existence checks. API tests override dependencies with an in-memory customer repository and a mocked session.
 
 Manual validation confirmed insertion and lookup through separate SQLAlchemy sessions, positive and negative existence checks, HTTP 200 for a persisted customer and HTTP 201 for a newly registered customer in Swagger UI. Both records were confirmed in the local PostgreSQL database. Automated PostgreSQL integration tests remain pending.
+
+### Bank Account Persistence (development branch)
+
+- `BankAccount.restore(account_id, customer_id, balance)` is a class method that reconstructs the account with a persisted Decimal balance, rejects negative and non-finite values with ValueError, accepts zero, and leaves its history empty without calling `deposit()`. The public balance property remains read-only.
+- `SQLAlchemyBankAccountRepository` implements the five methods of `BankAccountRepository` and receives a `Session` through its constructor.
+- `add()` maps the account ID, customer ID and balance to `BankAccountORM` and adds it to the session. `find_by_id()` uses `Session.get()` and reconstitutes the domain object, returning `None` for missing records. `exists()` returns a boolean.
+- `find_by_customer_id()` uses `select().where()` and `scalars().all()` to retrieve matching ORM objects, returning a list of domain accounts (empty for no matches).
+- `update()` retrieves an existing ORM record and assigns its balance from the domain account. It raises ValueError if the account does not exist. SQLAlchemy tracks the change; the caller controls commit and rollback.
+- Ten repository unit tests cover mapping, lookup, existence, multiple and empty results, successful updates and missing-account exceptions. Four additional domain test cases validate reconstitution and invalid balances.
+
+Manual PostgreSQL validation confirmed the insertion of test account A026 linked to C001 with a zero balance, retrieval in a new session, existence checking, a temporary balance update to 500.00 after flush, and rollback to 0.00. The multiple-account query is covered by unit tests; its separate manual result was not confirmed.
+
+The account repository is not yet wired into the REST API or CLI. The current reconstitution method does not reload transaction history; financial endpoints remain in memory until transaction persistence and atomic coordination are implemented. Direct balance updates must not be used as independent financial operations.
 
 ### Running the REST API
 
@@ -450,12 +468,12 @@ These results represent 88 previously counted manual scenarios. The additional m
 
 ### Automated Testing
 
-The project includes 118 automated tests implemented using Pytest.
+The project includes 132 automated tests implemented using Pytest.
 
 | Module | Tests | Passed | Statement Coverage |
 |---|---:|---:|---:|
 | Banking | 2 | 2 | 100% |
-| BankAccount model | 31 | 31 | 100% |
+| BankAccount model | 35 | 35 | Not separately reported in latest excerpt |
 | Customer model | 2 | 2 | 100% |
 | Customers | 6 | 6 | 100% |
 | Accounts | 7 | 7 | 100% |
@@ -468,11 +486,12 @@ The project includes 118 automated tests implemented using Pytest.
 | Alembic migration metadata | 3 | 3 | Outside app coverage scope |
 | Repository contracts and in-memory implementation | 8 | 8 | See module breakdown |
 | SQLAlchemy customer repository | 6 | 6 | 100% |
-| **Total** | **118** | **118** | **77%** |
+| SQLAlchemy bank account repository | 10 | 10 | 100% |
+| **Total** | **132** | **132** | **78%** |
 
-Automated test pass rate: 100%. Coverage values reflect the latest full regression across the application, not coverage attributable exclusively to each test group.
+Automated test pass rate: 100%. Coverage figures for the new repository, customer repository, validators and total are from the latest reported excerpt; other module figures refer to the previous detailed report (December 28, 2026). Coverage is not attributable exclusively to each test group.
 
-Last regression validation: December 28, 2026 (118 passed in 3.16s, with local .env loading disabled).
+Last regression validation: January 2, 2027 (132 passed in 7.23s, with local .env loading disabled).
 
 ### Testing Techniques
 
@@ -494,6 +513,7 @@ Last regression validation: December 28, 2026 (118 passed in 3.16s, with local .
 - HTTP endpoint testing with TestClient (status codes and JSON responses)
 - Automatic fixture with FastAPI dependency overrides, isolated in-memory customer repository, mocked session and reset account list
 - Session mocking with `MagicMock(spec=Session)`, `return_value`, `call_args.args` and call assertions
+- Chained mock responses for `scalars().all()`, domain reconstitution tests and exception checks for missing updates
 - Validation of duplicate IDs, missing customers and accounts, invalid email requests and missing required fields
 - Financial endpoint integration tests covering successful operations, rounding, rejected operations and unchanged balances after rejection
 
@@ -544,7 +564,7 @@ Generate an HTML coverage report:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Current measured coverage (December 28, 2026), scoped to `app` and excluding Alembic scripts.
+Previous complete module breakdown (December 28, 2026), scoped to `app` and excluding Alembic scripts. The latest reported excerpt follows this table.
 
 | Module | Statements | Missing | Coverage |
 |---|---:|---:|---:|
@@ -577,7 +597,17 @@ Current measured coverage (December 28, 2026), scoped to `app` and excluding Ale
 | validators.py | 12 | 0 | 100% |
 | **Total** | **462** | **108** | **77%** |
 
-**Current aggregate:** 462 statements, 108 missing, 354 covered, 77% statement coverage.
+Latest regression excerpt (January 2, 2027):
+
+| Module | Statements | Missing | Coverage |
+|---|---:|---:|---:|
+| repositories/sqlalchemy_bank_account_repository.py | 33 | 0 | 100% |
+| repositories/sqlalchemy_customer_repository.py | 19 | 0 | 100% |
+| repositories/transaction_repository.py | 9 | 2 | 78% |
+| validators.py | 12 | 0 | 100% |
+| **Current total (all app modules)** | **502** | **108** | **78%** |
+
+**Current aggregate:** 502 statements, 108 missing, 394 covered, 78% statement coverage. The remaining individual module values were not supplied in the latest excerpt.
 
 The command-line interface is not yet covered by automated tests.
 
@@ -592,7 +622,8 @@ Full statement coverage does not guarantee the absence of defects or complete co
 ### Current Limitations
 
 - API customers are persisted in PostgreSQL; accounts, balances, transactions and all CLI data remain in memory
-- SQLAlchemy account and transaction repositories and CLI integration are pending
+- SQLAlchemy account repository implemented but not integrated into the API or CLI; transaction repository and persistence integration are pending
+- Account restoration reconstructs the balance, not its past transaction history; concurrent balance updates are not protected by a locking/versioning policy
 - Automated PostgreSQL integration tests, direct dependency tests and the customer rollback error-path test are pending
 - Customer transaction control currently lives in the HTTP endpoint; a service or Unit of Work is planned
 - No authentication or authorization
@@ -651,7 +682,9 @@ This project is an educational banking simulation and is not intended for produc
 - [x] Repository contracts and in-memory customer repository
 - [x] SQLAlchemy customer repository and customer API integration
 - [x] Manual customer persistence validation with PostgreSQL and Swagger
-- [ ] SQLAlchemy account and transaction repositories and integration
+- [x] SQLAlchemy bank account repository and domain reconstitution
+- [x] Manual account insertion, retrieval and balance update/rollback validation
+- [ ] SQLAlchemy transaction repository and integration of account and transaction persistence into the API
 - [ ] CLI persistence integration and centralized transaction management
 - [ ] Automated PostgreSQL integration tests
 - [ ] Authentication and authorization
@@ -728,11 +761,11 @@ O projeto é desenvolvido de forma incremental, com foco em regras de negócio, 
 ### Status do Projeto
 
 - Última versão publicada: 0.3.0
-- Status: Em desenvolvimento — Persistência de Clientes
-- Etapa atual: persistência de clientes com SQLAlchemy, PostgreSQL e FastAPI
-- Testes automatizados: 118 aprovados
-- Cobertura geral de instruções: 77%
-- Cobertura de instruções dos modelos BankAccount e TransactionHistory: 100%
+- Status: Em desenvolvimento — Persistência de Contas Bancárias
+- Etapa atual: repositório SQLAlchemy de contas bancárias e reconstituição do domínio
+- Testes automatizados: 132 aprovados
+- Cobertura geral de instruções: 78%
+- Cobertura de instruções dos repositórios SQLAlchemy de contas e clientes: 100% cada
 
 As métricas atuais descrevem o código em desenvolvimento; as releases publicadas mantêm seus indicadores históricos.
 
@@ -803,6 +836,8 @@ Principais mudanças da v0.3.0: endpoints REST com FastAPI para clientes, contas
 - Repositório SQLAlchemy de clientes com conversão domínio/ORM e persistência PostgreSQL
 - Injeção de dependências FastAPI para sessões e repositórios de clientes
 - Controle transacional do cadastro de clientes com commit e rollback
+- Repositório SQLAlchemy de contas com inserção, consulta, existência, filtragem por cliente e atualização de saldo
+- Reconstituição controlada do domínio com `BankAccount.restore()`, sem criar transações financeiras
 
 As entradas monetárias são convertidas diretamente de strings para `Decimal`. Depósitos e saques são normalizados para duas casas decimais com `ROUND_HALF_UP` antes da atualização do saldo; os saques são comparados ao saldo disponível após a normalização.
 
@@ -815,7 +850,7 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 | Python 3.13 | Desenvolvimento backend |
 | FastAPI 0.168.1 | Framework de API REST |
 | Uvicorn | Servidor ASGI |
-| PostgreSQL | Banco relacional; esquema migrado e persistência de clientes |
+| PostgreSQL | Banco relacional; esquema migrado e persistência nos repositórios de clientes e contas |
 | SQLAlchemy 2.1.10 | Engine, gerenciamento de sessões, mapeamento ORM e persistência |
 | Psycopg 3.3.10 | Driver PostgreSQL |
 | Alembic 1.20.1 | Versionamento do esquema e migrações de banco de dados |
@@ -843,6 +878,7 @@ Cada `BankAccount` cria sua própria instância de `TransactionHistory` e delega
 - Classes abstratas (`ABC`) e `@abstractmethod`
 - Injeção de dependências pelo construtor e pelo FastAPI
 - Limites transacionais explícitos fora dos repositórios
+- Reconstituição do domínio com método de classe, preservando a interface de saldo somente para leitura
 - Anotações de tipos (Type Hints)
 - Documentação de funções com docstrings
 - DRY (Don't Repeat Yourself)
@@ -900,6 +936,7 @@ digital-banking-platform/
 │   │   ├── bank_account_repository.py
 │   │   ├── transaction_repository.py
 │   │   ├── in_memory_customer_repository.py
+│   │   ├── sqlalchemy_bank_account_repository.py
 │   │   └── sqlalchemy_customer_repository.py
 │   └── models/
 │       ├── __init__.py
@@ -917,6 +954,7 @@ digital-banking-platform/
 │   ├── test_database_migrations.py
 │   ├── test_orm_models.py
 │   ├── test_repositories.py
+│   ├── test_sqlalchemy_bank_account_repository.py
 │   ├── test_sqlalchemy_customer_repository.py
 │   ├── test_transaction_history.py
 │   └── test_validators.py
@@ -940,7 +978,7 @@ digital-banking-platform/
 | customers.py | Cadastro, busca e validação de clientes |
 | accounts.py | Criação, busca e validação de contas bancárias |
 | banking.py | Totalização de depósitos e saques com Decimal |
-| models/bank_account.py | Modelo de conta, saldo encapsulado, normalização monetária, depósitos, saques e delegação ao TransactionHistory |
+| models/bank_account.py | Modelo de conta, saldo encapsulado, reconstituição controlada, normalização monetária, depósitos, saques e delegação ao TransactionHistory |
 | models/customer.py | Modelo de cliente e atualização de e-mail |
 | models/transaction_history.py | Registro de transações e cópias defensivas do histórico |
 | validators.py | Conversão de entradas para Decimal, validação financeira e tratamento de exceções |
@@ -952,7 +990,7 @@ digital-banking-platform/
 | database/base.py | Base declarativa e metadados compartilhados |
 | database/models/ | Mapeamentos ORM, chaves estrangeiras, relacionamentos bidirecionais e registro dos modelos de clientes, contas e transações |
 | alembic.ini / alembic/ | Configuração, ambiente e alterações versionadas do esquema |
-| repositories/ | Contratos abstratos de persistência e repositórios concretos de clientes em memória e SQLAlchemy |
+| repositories/ | Contratos abstratos de persistência, repositório de clientes em memória e repositórios SQLAlchemy de clientes e contas |
 | .env.example | Modelo de configuração sem credenciais reais |
 | tests/ | Suíte de testes automatizados |
 | docs/ | Documentação técnica e de testes |
@@ -1028,7 +1066,7 @@ Valide a conexão com uma consulta somente de leitura:
 python -c "from app.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 ```
 
-Resultado esperado: `1`. Aplique a migração inicial com `alembic upgrade head` antes de utilizar os endpoints de clientes da API de desenvolvimento. O usuário local dedicado precisa de permissão para criar objetos no esquema de destino. Os clientes da API são persistidos no PostgreSQL; contas e transações financeiras da API e todos os dados da CLI permanecem em memória. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
+Resultado esperado: `1`. Aplique a migração inicial com `alembic upgrade head` antes de utilizar os endpoints de clientes da API de desenvolvimento. O usuário local dedicado precisa de permissão para criar objetos no esquema de destino. Os clientes da API são persistidos no PostgreSQL. O repositório SQLAlchemy de contas foi implementado e validado manualmente, mas contas e transações financeiras da API e todos os dados da CLI permanecem em memória. Os testes unitários utilizam variáveis fictícias e não exigem um banco em execução.
 
 ### Relacionamentos ORM (branch de desenvolvimento)
 
@@ -1071,7 +1109,7 @@ A validação manual no PostgreSQL local confirmou a criação de tabelas e colu
 
 O comando `alembic downgrade -1` remove as três tabelas bancárias e seus dados. Foi testado somente após confirmar que as três tabelas estavam vazias. Não execute em bancos com dados sem backup e plano de recuperação revisado.
 
-Três testes automatizados validam a configuração e os metadados das revisões sem conexão com PostgreSQL. Eles não executam migrações nem validam restrições no banco. Os clientes da API agora utilizam PostgreSQL; as demais operações bancárias e a CLI continuam em memória.
+Três testes automatizados validam a configuração e os metadados das revisões sem conexão com PostgreSQL. Eles não executam migrações nem validam restrições no banco. Os clientes da API agora utilizam PostgreSQL; o repositório de contas oferece persistência de forma independente, mas as demais operações bancárias da API e a CLI continuam em memória.
 
 ### Repository Pattern (branch de desenvolvimento)
 
@@ -1079,7 +1117,7 @@ Três testes automatizados validam a configuração e os metadados das revisões
 
 `InMemoryCustomerRepository` implementa o contrato de clientes com um dicionário indexado pelo ID. `add` retorna `None`, `find_by_id` retorna um objeto de domínio `Customer` ou `None`, e `exists` retorna um booleano. Cada instância possui armazenamento independente. Adicionar o mesmo ID substitui o registro existente; a prevenção de duplicidade é responsabilidade da camada de negócio. O contrato de transações retorna provisoriamente `list[dict]` nas consultas.
 
-Oito testes unitários validam a rejeição da instanciação dos contratos abstratos, cadastro e recuperação de clientes, consulta inexistente, verificações positivas e negativas de existência e isolamento entre instâncias. Esses testes não exigem conexão com o banco. A implementação SQLAlchemy de clientes já está integrada à API. As implementações de contas e transações e a integração com a CLI permanecem pendentes.
+Oito testes unitários validam a rejeição da instanciação dos contratos abstratos, cadastro e recuperação de clientes, consulta inexistente, verificações positivas e negativas de existência e isolamento entre instâncias. Esses testes não exigem conexão com o banco. A implementação SQLAlchemy de clientes já está integrada à API. O repositório SQLAlchemy de contas está implementado; o repositório de transações e a integração da persistência de contas e transações à API e à CLI permanecem pendentes.
 
 ### Persistência de Clientes (branch de desenvolvimento)
 
@@ -1091,6 +1129,19 @@ Oito testes unitários validam a rejeição da instanciação dos contratos abst
 - Seis testes unitários utilizam `MagicMock(spec=Session)` para validar mapeamento, chamadas da sessão, consultas e existência. Os testes da API substituem dependências pelo repositório em memória e uma sessão simulada.
 
 A validação manual confirmou inserção e consulta em sessões SQLAlchemy distintas, verificações positivas e negativas de existência, HTTP 200 para um cliente persistido e HTTP 201 para um novo cadastro no Swagger UI. Os dois registros foram confirmados no PostgreSQL local. Os testes automatizados de integração PostgreSQL permanecem pendentes.
+
+### Persistência de Contas Bancárias (branch de desenvolvimento)
+
+- `BankAccount.restore(account_id, customer_id, balance)` é um método de classe que reconstrói a conta com seu saldo Decimal persistido, rejeita valores negativos e não finitos com ValueError, aceita zero e mantém o histórico vazio sem chamar `deposit()`. A propriedade pública do saldo continua somente para leitura.
+- `SQLAlchemyBankAccountRepository` implementa os cinco métodos de `BankAccountRepository` e recebe uma `Session` pelo construtor.
+- `add()` converte o ID da conta, ID do cliente e saldo em `BankAccountORM` e adiciona à sessão. `find_by_id()` utiliza `Session.get()` e reconstitui o domínio, retornando `None` para registros ausentes. `exists()` retorna um booleano.
+- `find_by_customer_id()` utiliza `select().where()` e `scalars().all()` para recuperar os objetos ORM correspondentes, retornando uma lista de contas de domínio (vazia quando não há registros).
+- `update()` recupera um registro ORM existente e atribui o saldo da conta de domínio ao registro. Lança ValueError para uma conta inexistente. O SQLAlchemy rastreia a alteração; o chamador controla commit e rollback.
+- Dez testes unitários do repositório cobrem mapeamento, consulta, existência, múltiplos resultados, lista vazia, atualizações e exceção para conta inexistente. Quatro casos de teste adicionais de domínio validam a reconstituição e saldos inválidos.
+
+A validação manual no PostgreSQL confirmou a inserção da conta de teste A026 vinculada a C001 com saldo zero, sua recuperação em uma nova sessão, a verificação de existência, a atualização experimental para 500,00 após flush e o rollback para 0,00. A consulta de múltiplas contas é coberta pelos testes unitários; seu resultado manual específico não foi confirmado.
+
+O repositório de contas ainda não está integrado à API REST nem à CLI. O método atual de reconstituição não recupera o histórico de transações; os endpoints financeiros permanecem em memória até a implementação da persistência de transações e da coordenação atômica. Atualizações diretas de saldo não devem ser utilizadas como operações financeiras independentes.
 
 ### Executando a API REST
 
@@ -1157,12 +1208,12 @@ Os resultados representam 88 cenários manuais contabilizados anteriormente. As 
 
 ### Testes Automatizados
 
-O projeto possui 118 testes automatizados implementados utilizando Pytest.
+O projeto possui 132 testes automatizados implementados utilizando Pytest.
 
 | Módulo | Testes | Aprovados | Cobertura de instruções |
 |---|---:|---:|---:|
 | Banking | 2 | 2 | 100% |
-| Modelo BankAccount | 31 | 31 | 100% |
+| Modelo BankAccount | 35 | 35 | Não detalhada no último trecho |
 | Modelo Customer | 2 | 2 | 100% |
 | Customers | 6 | 6 | 100% |
 | Accounts | 7 | 7 | 100% |
@@ -1175,11 +1226,12 @@ O projeto possui 118 testes automatizados implementados utilizando Pytest.
 | Metadados de migrações Alembic | 3 | 3 | Fora do escopo de cobertura de app |
 | Contratos e repositório em memória | 8 | 8 | Ver detalhamento por módulo |
 | Repositório SQLAlchemy de clientes | 6 | 6 | 100% |
-| **Total** | **118** | **118** | **77%** |
+| Repositório SQLAlchemy de contas | 10 | 10 | 100% |
+| **Total** | **132** | **132** | **78%** |
 
-Taxa de aprovação dos testes automatizados: 100%. Os valores de cobertura refletem a regressão completa da aplicação, não a cobertura exclusiva de cada grupo de testes.
+Taxa de aprovação dos testes automatizados: 100%. Os indicadores do novo repositório, do repositório de clientes, de validators e do total refletem o último trecho informado; os demais indicadores por módulo correspondem ao relatório detalhado anterior (28/12/2026). A cobertura não corresponde exclusivamente a cada grupo de testes.
 
-Última validação de regressão: 28/12/2026 (118 testes aprovados em 3,16 s, com carregamento do .env local desabilitado).
+Última validação de regressão: 02/01/2027 (132 testes aprovados em 7,23 s, com carregamento do .env local desabilitado).
 
 ### Técnicas de Teste
 
@@ -1201,6 +1253,7 @@ Taxa de aprovação dos testes automatizados: 100%. Os valores de cobertura refl
 - Testes de endpoints HTTP com TestClient (códigos de status e respostas JSON)
 - Fixture automática com substituição de dependências FastAPI, repositório de clientes em memória isolado, sessão simulada e limpeza da lista de contas
 - Simulação de sessão com `MagicMock(spec=Session)`, `return_value`, `call_args.args` e asserções de chamadas
+- Respostas simuladas encadeadas de `scalars().all()`, testes de reconstituição e exceção para atualização de conta inexistente
 - Validação de IDs duplicados, clientes e contas inexistentes, e-mail inválido e campos obrigatórios ausentes
 - Testes de integração dos endpoints financeiros, incluindo sucesso, arredondamento, rejeições e preservação do saldo após rejeição
 
@@ -1251,7 +1304,7 @@ Gere o relatório de cobertura em HTML:
 python -m pytest --cov=app --cov-report=html
 ```
 
-Cobertura medida em 28/12/2026, com escopo `app` e excluindo scripts Alembic.
+Distribuição completa anterior por módulo (28/12/2026), com escopo `app` e excluindo scripts Alembic. O trecho mais recente informado está após esta tabela.
 
 | Módulo | Instruções | Não cobertas | Cobertura |
 |---|---:|---:|---:|
@@ -1284,7 +1337,17 @@ Cobertura medida em 28/12/2026, com escopo `app` e excluindo scripts Alembic.
 | validators.py | 12 | 0 | 100% |
 | **Total** | **462** | **108** | **77%** |
 
-**Consolidado atual:** 462 instruções, 108 não cobertas, 354 cobertas, 77% de cobertura de instruções.
+Trecho da regressão mais recente (02/01/2027):
+
+| Módulo | Instruções | Não cobertas | Cobertura |
+|---|---:|---:|---:|
+| repositories/sqlalchemy_bank_account_repository.py | 33 | 0 | 100% |
+| repositories/sqlalchemy_customer_repository.py | 19 | 0 | 100% |
+| repositories/transaction_repository.py | 9 | 2 | 78% |
+| validators.py | 12 | 0 | 100% |
+| **Total atual (todos os módulos de app)** | **502** | **108** | **78%** |
+
+**Consolidado atual:** 502 instruções, 108 não cobertas, 394 cobertas, 78% de cobertura de instruções. Os demais indicadores individuais não foram fornecidos no último trecho.
 
 A interface de linha de comando ainda não possui cobertura de testes automatizados.
 
@@ -1299,7 +1362,8 @@ A cobertura integral das instruções não garante a ausência de defeitos nem a
 ### Limitações Atuais
 
 - Clientes da API são persistidos no PostgreSQL; contas, saldos, transações e todos os dados da CLI permanecem em memória
-- Repositórios SQLAlchemy de contas e transações e integração com a CLI pendentes
+- Repositório SQLAlchemy de contas implementado, mas ainda não integrado à API ou CLI; repositório de transações e integração da persistência pendentes
+- A reconstituição da conta recupera o saldo, não o histórico anterior de transações; atualizações concorrentes de saldo ainda não têm política de bloqueio/versionamento
 - Testes automatizados de integração PostgreSQL, das dependências reais e do caminho de erro com rollback no cadastro pendentes
 - Controle transacional de clientes atualmente no endpoint HTTP; camada de serviço ou Unit of Work planejada
 - Ausência de autenticação e autorização
@@ -1358,7 +1422,9 @@ Este projeto é uma simulação bancária educacional e não se destina à reali
 - [x] Contratos de repositório e repositório de clientes em memória
 - [x] Repositório SQLAlchemy de clientes e integração à API
 - [x] Validação manual da persistência de clientes com PostgreSQL e Swagger
-- [ ] Repositórios SQLAlchemy de contas e transações e integração
+- [x] Repositório SQLAlchemy de contas e reconstituição do domínio
+- [x] Validação manual de inserção, recuperação e atualização/rollback do saldo da conta
+- [ ] Repositório SQLAlchemy de transações e integração da persistência de contas e transações à API
 - [ ] Integração da persistência à CLI e centralização do controle transacional
 - [ ] Testes automatizados de integração com PostgreSQL
 - [ ] Autenticação e autorização

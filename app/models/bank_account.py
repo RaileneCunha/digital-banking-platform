@@ -10,6 +10,15 @@ class BankAccount:
         self.__balance = Decimal("0.00")
         self.__history = TransactionHistory()
 
+    @classmethod
+    def restore(cls, account_id: str, customer_id: str, balance: Decimal) -> "BankAccount":
+        """Restore a bank account from persisted data."""
+        if not balance.is_finite() or balance < 0:
+            raise ValueError("Invalid balance")
+        account = cls(account_id, customer_id)
+        account.__balance = balance
+        return account
+
     @property
     def balance(self) -> Decimal:
         """Return the current account balance."""

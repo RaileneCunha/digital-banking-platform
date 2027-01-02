@@ -110,7 +110,7 @@ def test_account_independence():
     """Verify that bank accounts maintain independent balances and histories."""
     account1 = BankAccount("A001", "C001")
     account2 = BankAccount("A002", "C002")
-    result = account1.deposit(Decimal("500.00"))
+    account1.deposit(Decimal("500.00"))
     assert account1.balance == Decimal("500.00")
     assert account2.balance == Decimal("0.00")
     assert len(account1.history) == 1
@@ -206,3 +206,27 @@ def test_deposit_excessive_amount() -> None:
     assert result == False
     assert account.balance == Decimal("0.00")
     assert len(account.history) == 0
+
+
+def test_restore_bank_account() -> None:
+    """Verify that restoring an account preserves its balance without creating transactions."""
+    account = BankAccount.restore("A001", "C001", Decimal("2500.00"))
+    assert account.account_id == "A001"
+    assert account.customer_id == "C001"
+    assert account.balance == Decimal("2500.00")
+    assert len(account.history) == 0
+
+
+@pytest.mark.parametrize(
+    "balance",
+    [
+        Decimal("-100.00"),
+        Decimal("Infinity"),
+        Decimal("nan"),
+    ]
+)
+
+def test_restore_invalid_balance(balance: Decimal) -> None:
+    """Verify that restoring an account rejects invalid balances."""
+    with pytest.raises(ValueError):
+        BankAccount.restore("A001", "C001", balance)
